@@ -108,12 +108,11 @@ kiki2/
 │   └── composio_user_data.json
 ├── workspaces/               # one sandbox per user  u_<phone>/ or uuid/
 │   └── <user>/
-│       ├── PROFILE.md
-│       ├── library/INDEX.md
-│       ├── docs/
-│       ├── tmp/
-│       ├── inbox/
-│       └── skills/
+│       ├── library/INDEX.md          # create-once (user-owned)
+│       ├── docs/WORKSPACE.md         # managed seed (hash-synced)
+│       ├── tmp/ inbox/
+│       └── skills/                   # personal extras only
+├── skills/ → /skills                 # shared RO mount (KIKI2_SKILLS_ROOT)
 ├── .hermes/                  # Hermes home (sessions, plugins, skills, logs)
 ├── wa/ · wa2/                # Baileys runtime dirs
 ├── wa-auth*/                 # Baileys session state (sensitive)
@@ -140,8 +139,8 @@ kiki2/
 |---------|----------|
 | `gateway` | WA Cloud / Baileys, Redis outbox, Postgres users, dashboard |
 | `queue` | Redis job lanes |
-| `job` | memory → Hermes → reply; scrub / identity prompts |
-| `memory` + `store` | Postgres + workspace notes |
+| `job` | memory → Hermes → reply; capability prompt from tools; session pin hash |
+| `memory` + `store` | Postgres (+ `user_profiles`) + workspace notes |
 | `hermes` | `http://127.0.0.1:19642` |
 | `phyll` / plugin | Composio (`phyll-instagram`, `phyll-facebook`) + Phyll catalog API |
 | `mpesa` / `recharge` | Daraja STK + quota rows |
@@ -161,6 +160,7 @@ kiki2/
 | `006_reminders.sql` | reminders |
 | `007_message_quota.sql` | free messages / budgets |
 | `008_reminder_recurrence.sql` | recurring reminders |
+| `009_user_profiles.sql` | language + preferences digest |
 
 ---
 

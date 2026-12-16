@@ -17,10 +17,15 @@ if [[ -z "$WS" && -n "$SID" ]]; then
   fi
 fi
 
-# 2) Derive from our stable session id: kiki2-<workspaceID>
+# 2) Derive from stable session id: kiki2-<workspaceID>[-<8hex pin>]
 #    Parallel-safe — no shared file required.
 if [[ -z "$WS" && "$SID" == kiki2-* ]]; then
-  WID="${SID#kiki2-}"
+  REST="${SID#kiki2-}"
+  WID="$REST"
+  # Strip automatic config/tools pin (8 hex chars after final '-').
+  if [[ "$REST" =~ ^(.+)-([0-9a-fA-F]{8})$ ]]; then
+    WID="${BASH_REMATCH[1]}"
+  fi
   CAND="/srv/kiki2/workspaces/${WID}"
   if [[ -d "$CAND" && ! -L "$CAND" ]]; then
     WS="$CAND"

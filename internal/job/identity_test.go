@@ -34,7 +34,8 @@ func TestNeedsIdentityLore(t *testing.T) {
 }
 
 func TestBasePromptIsCompact(t *testing.T) {
-	if len(basePrompt) > 3600 {
+	// Voice + secrecy only; capabilities come from memory.CapabilityPrompt(tools).
+	if len(basePrompt) > 2800 {
 		t.Fatalf("basePrompt too long: %d chars", len(basePrompt))
 	}
 	if len(identityLore) < 400 {

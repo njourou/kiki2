@@ -67,7 +67,7 @@ func main() {
 	if _, err := os.Stat(tpl); err != nil {
 		tpl = ""
 	}
-	ws := &workspace.Manager{Root: cfg.WorkspacesRoot, TemplateRoot: tpl}
+	ws := &workspace.Manager{Root: cfg.WorkspacesRoot, TemplateRoot: tpl, SkillsRoot: cfg.SkillsRoot}
 	hc := hermes.NewClient(cfg.HermesURL, cfg.HermesAPIKey)
 	hc.Model = cfg.HermesModel
 	emb := memory.NewEmbedderFromEnv()

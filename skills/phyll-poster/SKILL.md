@@ -21,7 +21,7 @@ Fixed contact on every output: `Call or WhatsApp 0725 548 525` · Nairobi CBD, T
 Use **only** for one main product photo. Never use this layout for a multi-colour collage.
 
 ```bash
-python3 /workspace/skills/phyll-poster/scripts/make_poster.py \
+python3 /skills/phyll-poster/scripts/make_poster.py \
   --image /workspace/inbox/<hero>.jpg \
   --title "FLUFFY FAUX BEDSIDE MAT" \
   --subtitle "Generic soft · wavy shape · non-slip" \
@@ -38,7 +38,7 @@ python3 /workspace/skills/phyll-poster/scripts/make_poster.py \
 Approved cream throw-collage: `PHYLL COLLECTIONS` + gold tick, title, details, equal framed colour tiles with names, footer contact. Dynamic colour names. Not Design 1.
 
 ```bash
-python3 /workspace/skills/phyll-poster/scripts/make_collage.py \
+python3 /skills/phyll-poster/scripts/make_collage.py \
   --images /workspace/inbox/a.jpg,/workspace/inbox/b.jpg,/workspace/inbox/c.jpg \
   --colors "Blue,Grey,White" \
   --title "Cable knit throw" --details "Sherpa lined. 3 colours" \
@@ -50,7 +50,7 @@ python3 /workspace/skills/phyll-poster/scripts/make_collage.py \
 Order is fixed: **1) Design-2 collage** (AVAILABLE IN N SHADES + colour names under tiles) → **2) one slide per colour** (colour named on-screen) → **3) end card** (lists all colours). Always pass `--colors`.
 
 ```bash
-python3 /workspace/skills/phyll-poster/scripts/make_reel.py \
+python3 /skills/phyll-poster/scripts/make_reel.py \
   --images /workspace/inbox/a.jpg,/workspace/inbox/b.jpg,/workspace/inbox/c.jpg \
   --colors "White,Pink,Beige" --title "Fluffy faux bedside mat" \
   --subtitle "60 x 180 cm" --price "KES 2,200" \

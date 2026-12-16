@@ -173,7 +173,7 @@ func setupRoot(ws string, uid, gid int) error {
 	if err := syscall.Mount(root, root, "", syscall.MS_BIND, ""); err != nil {
 		return fmt.Errorf("bind root: %w", err)
 	}
-	for _, d := range []string{"usr", "lib", "lib64", "bin", "sbin", "etc", "proc", "dev", "tmp", "workspace", "old"} {
+	for _, d := range []string{"usr", "lib", "lib64", "bin", "sbin", "etc", "proc", "dev", "tmp", "workspace", "skills", "old"} {
 		p := filepath.Join(root, d)
 		if err := os.MkdirAll(p, 0o755); err != nil {
 			return err
@@ -248,6 +248,17 @@ func setupRoot(ws string, uid, gid int) error {
 	}
 	if err := syscall.Mount(ws, filepath.Join(root, "workspace"), "", syscall.MS_BIND|syscall.MS_REC, ""); err != nil {
 		return fmt.Errorf("bind workspace: %w", err)
+	}
+	// Shared skills: host KIKI2_SKILLS_ROOT (default /srv/kiki2/skills) → /skills (read-only).
+	skillsSrc := strings.TrimSpace(os.Getenv("KIKI2_SKILLS_ROOT"))
+	if skillsSrc == "" {
+		skillsSrc = "/srv/kiki2/skills"
+	}
+	if st, err := os.Lstat(skillsSrc); err == nil && st.IsDir() && st.Mode()&os.ModeSymlink == 0 {
+		skillsDst := filepath.Join(root, "skills")
+		if err := syscall.Mount(skillsSrc, skillsDst, "", syscall.MS_BIND|syscall.MS_REC, ""); err == nil {
+			_ = syscall.Mount("", skillsDst, "", syscall.MS_BIND|syscall.MS_REMOUNT|syscall.MS_RDONLY, "")
+		}
 	}
 	if err := syscall.Mount("proc", filepath.Join(root, "proc"), "proc", 0, ""); err != nil {
 		return fmt.Errorf("proc: %w", err)

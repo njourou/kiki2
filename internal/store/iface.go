@@ -26,6 +26,8 @@ type UsersAndMemory interface {
 	UpsertGroupUser(ctx context.Context, jid, slug, displayName string) (User, error)
 	GetLegacyGroupByPhone(ctx context.Context, phone string) (LegacyGroup, error)
 	MarkGroupFreshStartAck(ctx context.Context, phone string) error
+	GetProfile(ctx context.Context, userID string) (UserProfile, error)
+	UpsertProfile(ctx context.Context, userID, language, preferences string) error
 	UpsertContact(ctx context.Context, userID, label, phone, notes string) error
 	ListContacts(ctx context.Context, userID string) ([]Contact, error)
 	FindContact(ctx context.Context, userID, labelOrPhone string) (Contact, error)

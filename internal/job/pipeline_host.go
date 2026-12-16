@@ -1,3 +1,5 @@
+//go:build host
+
 package job
 
 import (
@@ -112,7 +114,22 @@ func (p *Pipeline) Run(ctx context.Context, user store.User, job queue.Job) (Res
 	if err != nil {
 		return Result{}, fmt.Errorf("workspace: %w", err)
 	}
-	sessionID := SessionIDFor(user.WorkspaceID)
+	toolsForPin := memory.ToolDefs()
+	if phyll.IsPhyllPhone(user.PhoneE164) {
+		toolsForPin = append(toolsForPin, memory.PhyllToolDefs()...)
+	}
+	skillsRoot := ""
+	if p.Workspaces != nil {
+		skillsRoot = p.Workspaces.SkillsHostPath()
+	}
+	sessionID := SessionIDForPin(user.WorkspaceID, SessionPinInput{
+		Tools:       toolsForPin,
+		HermesURL:   os.Getenv("KIKI2_HERMES_URL"),
+		HermesModel: os.Getenv("KIKI2_HERMES_MODEL"),
+		SkillsRoot:  skillsRoot,
+		ErrandsOn:   p.Errands != nil,
+		PromptVer:   PromptVersion,
+	})
 	if err := sandbox.ActivateSession(sessionID, info.Path); err != nil {
 		return Result{}, fmt.Errorf("sandbox activate: %w", err)
 	}
@@ -166,7 +183,12 @@ func (p *Pipeline) Run(ctx context.Context, user store.User, job queue.Job) (Res
 		return Result{}, err
 	}
 
-	sys := basePrompt + "\n\n" + memory.ToolsPromptSnippet() + "\n\n" + bundle.SystemBlock()
+	tools := memory.ToolDefs()
+	phyllUserEarly := phyll.IsPhyllPhone(user.PhoneE164)
+	if phyllUserEarly {
+		tools = append(tools, memory.PhyllToolDefs()...)
+	}
+	sys := basePrompt + "\n\n" + memory.CapabilityPrompt(tools) + "\n\n" + memory.ToolsPromptSnippet() + "\n\n" + bundle.SystemBlock()
 	errandsOn := p.Errands != nil && !store.IsGroupPhone(user.PhoneE164)
 	if errandsOn {
 		sys += "\n\n" + memory.ErrandsPromptSnippet() + "\n"
@@ -187,7 +209,7 @@ func (p *Pipeline) Run(ctx context.Context, user store.User, job queue.Job) (Res
 			"Call relay_preview (or MEMORY_OPS relay_preview) with contact + message — pass-along wording is applied automatically. " +
 			"Show them the draft and ask them to reply YES to send (or NO to cancel). Never claim you cannot send.\n"
 	}
-	sys += "\n## Workspace\n- id: " + user.WorkspaceID + "\n- root: /workspace (OS sandbox — only this directory is visible; WhatsApp relay tools still send real chats)\n"
+	sys += "\n## Workspace\n- id: " + user.WorkspaceID + "\n- root: /workspace (OS sandbox — only this directory is visible; WhatsApp relay tools still send real chats)\n- shared_skills: /skills (read-only)\n- personal_skills: /workspace/skills\n"
 	if name := strings.TrimSpace(user.DisplayName); name != "" {
 		sys += "- display_name: " + name + "\n"
 	}
@@ -200,9 +222,7 @@ func (p *Pipeline) Run(ctx context.Context, user store.User, job queue.Job) (Res
 	if waline.From(ctx) == waline.Cloud && !store.IsGroupPhone(user.PhoneE164) && !phyll.IsPhyllPhone(user.PhoneE164) {
 		sys += "\n" + interactive.PromptInstruction + "\n"
 	}
-	if profile, err := os.ReadFile(filepath.Join(info.Path, "PROFILE.md")); err == nil && len(profile) > 0 {
-		sys += "\n## PROFILE.md\n" + truncate(string(profile), 2000) + "\n"
-	}
+	sys += "\n" + p.profileDigestBlock(ctx, user, info.Path, bundle) + "\n"
 	if idx != "" {
 		sys += "\n## library/INDEX.md\n" + truncate(idx, 4000) + "\n"
 	}
@@ -252,11 +272,9 @@ func (p *Pipeline) Run(ctx context.Context, user store.User, job queue.Job) (Res
 	if errandsOn {
 		ex.Errands = p.Errands
 	}
-	tools := memory.ToolDefs()
-	phyllUser := phyll.IsPhyllPhone(user.PhoneE164)
+	phyllUser := phyllUserEarly
 	if phyllUser {
 		ex.Phyll = phyll.NewFromEnv()
-		tools = append(tools, memory.PhyllToolDefs()...)
 		sys += "\n## Phyll Collections shop\n" +
 			"Storefront: https://www.phyllcollections.co.ke/ — API catalogue: https://phyll.marcktech.africa/api/products\n" +
 			"Instagram + Facebook ARE connected (phyll-instagram / phyll-facebook).\n" +
@@ -269,17 +287,18 @@ func (p *Pipeline) Run(ctx context.Context, user store.User, job queue.Job) (Res
 			"Honour her scheduled post times; never republish something she already posted.\n" +
 			"Caption first for multi-image. Prefer reels/video when she asks. Always preview shop/social writes before confirm.\n" +
 			"\n## Phyll poster skill (mandatory)\n" +
-			"Three Phyll designs only (skill /workspace/skills/phyll-poster/) — never mix:\n" +
+			"Three Phyll designs only (skill /skills/phyll-poster/) — never mix:\n" +
 			"1) Single hero photo → make_poster.py (full-bleed + logo + cream tile; optional --strip AVAILABLE IN).\n" +
 			"2) Several colourways as one still → make_collage.py (cream equal grid). Not Design 1.\n" +
 			"3) Video/reel → make_reel.py (collage first, then cream-card slides). Do not freestyle CapCut/Canva.\n" +
-			"python3 /workspace/skills/phyll-poster/scripts/make_poster.py --image /workspace/inbox/<file> --title \"...\" --subtitle \"...\" --chips \"a,b,c\" --price \"KES ...\" --out /workspace/docs/<slug>_poster_IG.jpg\n" +
-			"python3 /workspace/skills/phyll-poster/scripts/make_collage.py --images /workspace/inbox/a.jpg,/workspace/inbox/b.jpg --colors \"Blue,Grey\" --title \"...\" --details \"...\" --price \"KSh ...\" --out /workspace/docs/<slug>_collage_IG.jpg\n" +
-			"python3 /workspace/skills/phyll-poster/scripts/make_reel.py --images /workspace/inbox/a.jpg,/workspace/inbox/b.jpg --colors \"Blue,Grey\" --title \"...\" --subtitle \"...\" --price \"KSh ...\" --tagline \"...\" --out /workspace/docs/<slug>_reel.mp4\n" +
+			"python3 /skills/phyll-poster/scripts/make_poster.py --image /workspace/inbox/<file> --title \"...\" --subtitle \"...\" --chips \"a,b,c\" --price \"KES ...\" --out /workspace/docs/<slug>_poster_IG.jpg\n" +
+			"python3 /skills/phyll-poster/scripts/make_collage.py --images /workspace/inbox/a.jpg,/workspace/inbox/b.jpg --colors \"Blue,Grey\" --title \"...\" --details \"...\" --price \"KSh ...\" --out /workspace/docs/<slug>_collage_IG.jpg\n" +
+			"python3 /skills/phyll-poster/scripts/make_reel.py --images /workspace/inbox/a.jpg,/workspace/inbox/b.jpg --colors \"Blue,Grey\" --title \"...\" --subtitle \"...\" --price \"KSh ...\" --tagline \"...\" --out /workspace/docs/<slug>_reel.mp4\n" +
 			"Reply with MEDIA: for the jpg/mp4. Do not invent another layout.\n" +
 			"Contact fixed by scripts: Call or WhatsApp 0725 548 525 + Nairobi CBD address.\n"
-		if skillBody, err := os.ReadFile("/srv/kiki2/workspaces/u_254725548525/skills/phyll-poster/SKILL.md"); err == nil && len(skillBody) > 0 {
-			sys += "\n## skills/phyll-poster/SKILL.md\n" + truncate(string(skillBody), 4500) + "\n"
+		skillPath := filepath.Join(skillsRoot, "phyll-poster", "SKILL.md")
+		if skillBody, err := os.ReadFile(skillPath); err == nil && len(skillBody) > 0 {
+			sys += "\n## /skills/phyll-poster/SKILL.md\n" + truncate(string(skillBody), 4500) + "\n"
 		}
 		if st, err := ex.Phyll.ConnectionStatus(ctx); err == nil && strings.TrimSpace(st) != "" {
 			sys += "\n## Live Phyll connection probe (authoritative JSON — trust this over guesses)\n" + truncate(st, 1200) + "\n"
@@ -735,22 +754,4 @@ func withBudgetNotice(partial string) string {
 		return partial
 	}
 	return partial + "\n\n" + budgetReply
-}
-
-// SessionIDFor is the Hermes session for a workspace: "kiki2-<workspace>", plus "-<tag>" when
-// KIKI2_SESSION_EPOCHS lists the workspace ("u_254...=tag,u_254...=tag2"). Bumping a tag starts a
-// fresh Hermes history for that user (the old session stays untouched in Hermes). Postgres
-// memory, working notes and workspace files are unaffected.
-func SessionIDFor(workspaceID string) string {
-	base := "kiki2-" + workspaceID
-	for _, kv := range strings.Split(os.Getenv("KIKI2_SESSION_EPOCHS"), ",") {
-		k, v, ok := strings.Cut(strings.TrimSpace(kv), "=")
-		if !ok || strings.TrimSpace(k) != workspaceID {
-			continue
-		}
-		if tag := sandbox.SanitizeSessionID(strings.TrimSpace(v)); tag != "" {
-			return base + "-" + tag
-		}
-	}
-	return base
 }

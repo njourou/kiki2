@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -29,6 +27,7 @@ const (
 	ToolListReminders    = "list_reminders"
 	ToolCancelReminder   = "cancel_reminder"
 	ToolSendWhatsAppFile = "send_whatsapp_file"
+	ToolUpdateProfile    = "update_profile"
 
 	ToolPhyllConnStatus   = "phyll_connection_status"
 	ToolPhyllProducts     = "phyll_products"
@@ -131,6 +130,13 @@ func ToolDefs() []hermes.ToolDef {
 			},
 			"required":["path"]
 		}`),
+		fn(ToolUpdateProfile, "Update this user's Postgres profile digest (language and/or lasting preferences). Prefer this over inventing a shared PROFILE.md.", `{
+			"type":"object",
+			"properties":{
+				"language":{"type":"string","description":"Preferred language / dialect note"},
+				"preferences":{"type":"string","description":"Short lasting preferences summary"}
+			}
+		}`),
 	}
 }
 
@@ -210,6 +216,7 @@ Use function tools to save tasks and facts — do not invent a shared USER.md or
 - schedule_reminder: when they say "remind me", "ping me", "set a reminder", "check up on me", "nag me" — ALWAYS call this (never say you cannot set reminders / cron / alarms / scheduler, or that you only speak when they speak). Confirm the time in your reply.
 - list_reminders / cancel_reminder: show pending + recently fired reminders (use this to verify schedules like 08:00/19:00), or cancel
 - send_whatsapp_file: deliver a /workspace file (reel/mp4, song/mp3, poster/png, pdf, …) as a WhatsApp attachment — or put MEDIA:/workspace/... on its own line in your reply. Never say there is no send tool for files.
+- update_profile: lasting language / preferences in Postgres (injected each turn)
 You can and should send WhatsApp texts via these tools. Never claim you lack a messaging line / SMS / WhatsApp, or that the user must paste the message themselves.
 You CAN set timed WhatsApp reminders and check-ins. Never say there is no scheduler/cron on this line, that you only reply when they message, or that they need a phone alarm — call schedule_reminder.
 When the user shares a WhatsApp contact card ([shared contact] with name + phone): save_contact if needed. When they say text him/her/them: call relay_preview with the draft immediately, show the preview_code, then relay_send after they confirm.
@@ -231,6 +238,7 @@ type Executor struct {
 	Phone         string
 	WorkspaceID   string
 	WorkspaceRoot string
+	User          store.User
 }
 
 func (e *Executor) Apply(ctx context.Context, call hermes.ToolCall) (string, error) {
@@ -499,6 +507,16 @@ func (e *Executor) Apply(ctx context.Context, call hermes.ToolCall) (string, err
 			return "", fmt.Errorf("send failed: %w", err)
 		}
 		return fmt.Sprintf("ok: queued WhatsApp file %s for this chat. Confirm to the user that the attachment is on its way.", wsPath), nil
+	case ToolUpdateProfile:
+		lang := str("language")
+		pref := str("preferences")
+		if lang == "" && pref == "" {
+			return "", fmt.Errorf("language or preferences required")
+		}
+		if err := e.Store.UpsertProfile(ctx, e.UserID, lang, pref); err != nil {
+			return "", err
+		}
+		return "ok: profile updated", nil
 	case ToolCancelReminder:
 		if id := str("reminder_id"); id != "" {
 			if err := e.Store.CancelReminder(ctx, e.UserID, id); err != nil {
@@ -864,63 +882,4 @@ func extractPreference(userText, lower string) string {
 	}
 	cut = strings.Trim(cut, " .")
 	return cut
-}
-
-var sendWhatsAppExts = map[string]bool{
-	".pdf": true, ".png": true, ".jpg": true, ".jpeg": true, ".webp": true, ".gif": true,
-	".docx": true, ".xlsx": true, ".mp3": true, ".ogg": true, ".m4a": true, ".wav": true,
-	".mp4": true, ".txt": true, ".csv": true,
-}
-
-func normalizeWorkspaceMediaPath(raw string) (string, error) {
-	p := strings.TrimSpace(raw)
-	p = strings.TrimPrefix(p, "MEDIA:")
-	p = strings.TrimSpace(p)
-	p = strings.Trim(p, "`\"'")
-	if !strings.HasPrefix(p, "/workspace/") {
-		return "", fmt.Errorf("path must start with /workspace/")
-	}
-	if strings.Contains(p, "\x00") || strings.Contains(p, "..") {
-		return "", fmt.Errorf("invalid path")
-	}
-	ext := strings.ToLower(filepath.Ext(p))
-	if !sendWhatsAppExts[ext] {
-		return "", fmt.Errorf("unsupported file type %s", ext)
-	}
-	return p, nil
-}
-
-func (e *Executor) verifyWorkspaceFile(wsPath string) error {
-	root := strings.TrimSpace(e.WorkspaceRoot)
-	if root == "" {
-		root = strings.TrimSpace(os.Getenv("KIKI2_WORKSPACES_ROOT"))
-	}
-	if root == "" {
-		root = "/srv/kiki2/workspaces"
-	}
-	wsID := strings.TrimSpace(e.WorkspaceID)
-	if wsID == "" {
-		return fmt.Errorf("workspace unavailable")
-	}
-	rel := filepath.Clean(filepath.FromSlash(strings.TrimPrefix(wsPath, "/workspace/")))
-	if rel == "." || strings.HasPrefix(rel, "..") {
-		return fmt.Errorf("invalid path")
-	}
-	wsRoot := filepath.Clean(filepath.Join(root, wsID))
-	full := filepath.Clean(filepath.Join(wsRoot, rel))
-	sep := string(os.PathSeparator)
-	if full != wsRoot && !strings.HasPrefix(full, wsRoot+sep) {
-		return fmt.Errorf("path outside workspace")
-	}
-	st, err := os.Stat(full)
-	if err != nil || !st.Mode().IsRegular() {
-		return fmt.Errorf("file not found: %s", wsPath)
-	}
-	if st.Size() <= 0 {
-		return fmt.Errorf("file empty")
-	}
-	if st.Size() > 16<<20 {
-		return fmt.Errorf("file too large (max 16MB)")
-	}
-	return nil
 }

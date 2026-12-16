@@ -20,6 +20,7 @@ type Config struct {
 	HermesAPIKey    string
 	HermesModel     string
 	WorkspacesRoot  string
+	SkillsRoot      string
 	GatewayAddr     string
 	Debounce        time.Duration
 	OwnerPhone      string
@@ -40,6 +41,7 @@ func Load() (Config, error) {
 		HermesAPIKey:   firstEnv("KIKI2_HERMES_API_KEY", "API_SERVER_KEY"),
 		HermesModel:    getenv("KIKI2_HERMES_MODEL", "kiki2"),
 		WorkspacesRoot: getenv("KIKI2_WORKSPACES_ROOT", "./var/workspaces"),
+		SkillsRoot:     getenv("KIKI2_SKILLS_ROOT", "/srv/kiki2/skills"),
 		GatewayAddr:    getenv("KIKI2_GATEWAY_ADDR", "127.0.0.1:8090"),
 		Debounce:       getenvDuration("KIKI2_DEBOUNCE", 2*time.Second),
 		OwnerPhone:     os.Getenv("KIKI2_OWNER_PHONE"),

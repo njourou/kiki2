@@ -33,6 +33,7 @@ type MemoryStore struct {
 	msgs      map[string][]Message
 	notes     map[string][]WorkingNote
 	memories  map[string][]Memory
+	profiles  map[string]UserProfile
 	usage     map[string]UsageDay
 	legacy    map[string]legacyEntry // phone -> roster
 	groups    map[string]memGroup    // jid -> group
@@ -48,6 +49,7 @@ func NewMemoryStore() *MemoryStore {
 		msgs:     map[string][]Message{},
 		notes:    map[string][]WorkingNote{},
 		memories: map[string][]Memory{},
+		profiles: map[string]UserProfile{},
 		usage:    map[string]UsageDay{},
 		legacy:   map[string]legacyEntry{},
 		groups:   map[string]memGroup{},
@@ -411,6 +413,30 @@ func (m *MemoryStore) MarkGroupFreshStartAck(_ context.Context, phone string) er
 			return nil
 		}
 	}
+	return nil
+}
+
+func (m *MemoryStore) GetProfile(_ context.Context, userID string) (UserProfile, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if p, ok := m.profiles[userID]; ok {
+		return p, nil
+	}
+	return UserProfile{UserID: userID}, nil
+}
+
+func (m *MemoryStore) UpsertProfile(_ context.Context, userID, language, preferences string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	p := m.profiles[userID]
+	p.UserID = userID
+	if strings.TrimSpace(language) != "" {
+		p.Language = strings.TrimSpace(language)
+	}
+	if strings.TrimSpace(preferences) != "" {
+		p.Preferences = strings.TrimSpace(preferences)
+	}
+	m.profiles[userID] = p
 	return nil
 }
 

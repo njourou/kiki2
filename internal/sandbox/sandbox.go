@@ -172,6 +172,19 @@ func Deactivate() error {
 
 // BubblewrapCommand returns argv to run cmd inside bwrap bound to workspacePath at /workspace.
 func BubblewrapCommand(workspacePath string, command []string) ([]string, error) {
+	return BubblewrapCommandWithSkills(workspacePath, SkillsRootFromEnv(), command)
+}
+
+// SkillsRootFromEnv is the host path for the shared RO /skills mount.
+func SkillsRootFromEnv() string {
+	if v := strings.TrimSpace(os.Getenv("KIKI2_SKILLS_ROOT")); v != "" {
+		return v
+	}
+	return "/srv/kiki2/skills"
+}
+
+// BubblewrapCommandWithSkills binds workspace at /workspace and skillsRoot RO at /skills.
+func BubblewrapCommandWithSkills(workspacePath, skillsRoot string, command []string) ([]string, error) {
 	workspacePath = filepath.Clean(workspacePath)
 	if workspacePath == "" {
 		return nil, fmt.Errorf("sandbox: empty workspace")
@@ -199,11 +212,22 @@ func BubblewrapCommand(workspacePath string, command []string) ([]string, error)
 		"--ro-bind-try", "/etc/passwd", "/etc/passwd",
 		"--ro-bind-try", "/etc/group", "/etc/group",
 		"--bind", workspacePath, "/workspace",
+	}
+	skillsRoot = strings.TrimSpace(skillsRoot)
+	if skillsRoot == "" {
+		skillsRoot = SkillsRootFromEnv()
+	}
+	if st, err := os.Stat(skillsRoot); err == nil && st.IsDir() {
+		args = append(args, "--ro-bind", skillsRoot, "/skills")
+	} else {
+		args = append(args, "--ro-bind-try", skillsRoot, "/skills")
+	}
+	args = append(args,
 		"--chdir", "/workspace",
 		"--setenv", "HOME", "/workspace",
 		"--setenv", "KIKI2_INSIDE_BWRAP", "1",
 		"--",
-	}
+	)
 	args = append(args, command...)
 	return args, nil
 }

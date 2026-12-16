@@ -41,16 +41,25 @@ deploy/              systemd unit sketches
 Each user gets `/srv/kiki2/workspaces/<user_id>/` (configurable root):
 
 ```
-PROFILE.md
 library/
-  INDEX.md          # searched BEFORE writing new scripts
+  INDEX.md          # user-owned after first create; searched BEFORE writing new scripts
   <project>/
 docs/
+  WORKSPACE.md      # managed seed (hash-synced from templates)
 tmp/
-skills/             # optional per-user skills
+inbox/
+skills/             # personal extras only
 ```
 
-Path escape is rejected in Go. On the server, workers should also run under bubblewrap / container so Hermes cannot see outside the workspace.
+Shared skills mount (read-only for every sandbox):
+
+```
+KIKI2_SKILLS_ROOT → /skills   # e.g. /srv/kiki2/skills/phyll-poster
+```
+
+Profile (name, language, preferences) lives in Postgres `user_profiles` and is injected each turn — not PROFILE.md.
+
+Path escape is rejected in Go (deepest-existing-parent symlink check). Sandboxd/bwrap also bind the workspace and RO `/skills`.
 
 ## Build order (brief)
 
@@ -82,6 +91,7 @@ go run ./cmd/kiki2-worker
 | `KIKI2_HERMES_URL` | `http://127.0.0.1:19642` | Hermes API |
 | `KIKI2_HERMES_API_KEY` | | Hermes API key if required |
 | `KIKI2_WORKSPACES_ROOT` | `./var/workspaces` | Sandbox root |
+| `KIKI2_SKILLS_ROOT` | `/srv/kiki2/skills` | Shared RO skills mounted at `/skills` |
 | `KIKI2_GATEWAY_ADDR` | `127.0.0.1:8090` | Gateway listen |
 | `KIKI2_DEBOUNCE` | `2s` | Per-user message debounce |
 | `KIKI2_OWNER_PHONE` | | Shem — full access exception |
