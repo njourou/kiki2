@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="theme-color" content="#111821"/>
+<meta name="color-scheme" content="dark"/>
+<title>Kiki Inbox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;750&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  color-scheme: dark;
+  --ink:#e6edf3; --muted:#a5b4c3; --green:#92c8e4; --pale:#263646; --line:#344454;
+  --paper:#18212c; --canvas:#111821;
+  font-family:Inter, "Segoe UI", Arial, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font-size:14px}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #8cac9b;outline-offset:2px}
+button:disabled,input:disabled{cursor:not-allowed;opacity:.75}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+.dashboard{display:flex;height:100dvh;min-height:580px;overflow:hidden;background:var(--paper)}
+.sidebar{width:224px;flex:none;background:var(--canvas);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:29px 16px 16px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 7px;color:var(--ink);font-size:26px;letter-spacing:-1.5px;font-weight:750}
+.brand-mark{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:var(--green);color:var(--canvas)}
+.brand-dot{color:var(--green)}
+.workspace-label,.list-hint,.empty-kicker{font-size:10px;font-weight:750;letter-spacing:.11em;color:var(--muted)}
+.workspace-label{margin:46px 8px 12px}
+.workspace-card{display:flex;align-items:center;gap:10px;padding:11px 9px;background:var(--paper);border:1px solid var(--line);border-radius:9px;color:var(--muted)}
+.workspace-icon,.note-icon{display:grid;place-items:center;width:33px;height:33px;flex:none;border-radius:8px;color:var(--green);background:var(--pale)}
+.workspace-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.workspace-copy strong,.profile strong{font-size:12px;color:var(--ink)}
+.workspace-copy small,.profile small{color:var(--muted);font-size:11px}
+.nav-active{display:flex;align-items:center;gap:11px;margin-top:22px;padding:11px 10px;color:var(--green);background:var(--pale);border-radius:8px;font-size:13px;font-weight:650}
+.nav-count{margin-left:auto;font-size:11px;color:var(--green);background:var(--paper);border-radius:5px;min-width:22px;text-align:center;padding:3px}
+.sidebar-bottom{margin-top:auto}
+.sidebar-note{padding:15px 13px;background:var(--pale);border:1px solid var(--line);border-radius:10px}
+.sidebar-note .note-icon{background:var(--paper);width:29px;height:29px;margin-bottom:13px}
+.sidebar-note strong{font-size:12px}
+.sidebar-note p{color:var(--muted);font-size:11px;line-height:1.5;margin:5px 0 0}
+.increase-tokens{width:100%;margin-top:14px;padding:9px;border:1px solid var(--line);border-radius:7px;color:var(--muted);background:var(--paper);font-size:11px}
+.profile{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);margin-top:18px;padding:17px 3px 0;color:var(--muted)}
+.profile > span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:4px}
+.profile-avatar,.chat-avatar,.large-avatar{display:grid;place-items:center;flex:none;border-radius:50%;color:var(--green);background:var(--pale);font-weight:700}
+.profile-avatar{width:34px;height:34px}
+.inbox-panel{width:370px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--paper);min-width:0}
+.inbox-heading{display:flex;justify-content:space-between;align-items:flex-start;padding:35px 25px 23px}
+.inbox-heading h1{display:flex;align-items:center;gap:10px;margin:0 0 5px;font-size:26px;letter-spacing:-1px;line-height:1.2}
+.heading-count{font-size:11px;letter-spacing:0;color:var(--green);background:var(--pale);padding:5px 8px;border-radius:6px}
+.inbox-heading p{color:var(--muted);font-size:12px;margin:0}
+.icon-button{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);background:var(--paper);border-radius:8px;color:var(--muted)}
+.refresh{margin-bottom:4px}
+.spinning{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.search-wrap{display:flex;align-items:center;gap:9px;margin:0 24px 22px;padding:0 12px;height:40px;border:1px solid var(--line);border-radius:8px;color:var(--muted);background:var(--canvas)}
+.search-wrap input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--ink);font-size:12px}
+.search-wrap input::placeholder{color:var(--muted)}
+.search-wrap button{border:0;background:none;color:var(--muted);padding:3px}
+.list-toolbar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:0 24px}
+.list-tab{display:flex;align-items:center;gap:7px;color:var(--green);font-weight:700;font-size:12px;border-bottom:2px solid var(--green);padding:0 0 13px}
+.list-tab span{background:var(--pale);padding:2px 5px;border-radius:4px;font-size:10px}
+.list-hint{font-size:9px;padding-bottom:13px}
+.chat-list{overflow:auto;flex:1}
+.chat-row{width:100%;border:0;border-bottom:1px solid var(--line);padding:17px 24px;display:flex;gap:12px;text-align:left;color:var(--ink);background:var(--paper)}
+.chat-row:hover,.chat-row.selected{background:var(--pale)}
+.chat-avatar{width:40px;height:40px;font-size:12px}
+.chat-content{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px}
+.chat-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chat-top strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-top time{font-size:10px;color:var(--muted);white-space:nowrap}
+.chat-preview{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.group-tag{display:flex;align-items:center;gap:4px;color:var(--green);font-size:10px}
+.list-message{display:flex;align-items:center;flex-direction:column;text-align:center;padding:60px 30px;color:var(--muted);font-size:12px;line-height:1.6}
+.list-message-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:12px;color:var(--green);background:var(--pale);margin-bottom:14px}
+.list-message strong{color:var(--ink);font-size:13px}
+.list-message p{max-width:220px;margin:7px 0 14px}
+.retry{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--paper);color:var(--green);padding:8px 11px;border-radius:7px;font-size:11px;font-weight:650}
+.sample-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--pale)}
+.sample-notice div{display:flex;flex-direction:column;gap:4px}
+.sample-notice strong{color:var(--ink);font-size:12px}
+.sample-notice span{color:var(--muted);font-size:11px}
+.sample-notice button{border:0;background:transparent;color:var(--green);font-size:11px;font-weight:650;text-align:right}
+.list-footer{display:flex;align-items:center;gap:7px;padding:17px 22px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
+.footer-spacer{flex:1}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#649c79;flex:none}
+.status-dot.offline{background:#a8aaa5}
+.thread-panel{min-width:0;flex:1;display:flex;flex-direction:column;background:var(--canvas)}
+.thread-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+.empty-art{position:relative;width:128px;height:115px;margin-bottom:33px}
+.art-back,.art-front{position:absolute;display:grid;place-items:center;border-radius:19px}
+.art-back{width:80px;height:80px;top:0;left:8px;transform:rotate(-10deg);background:var(--pale);color:var(--green)}
+.art-front{width:83px;height:83px;right:3px;bottom:0;transform:rotate(8deg);background:var(--green);color:var(--canvas);box-shadow:0 12px 25px rgba(146,200,228,.18)}
+.art-spark{position:absolute;top:2px;right:0;color:var(--green)}
+.empty-kicker{color:var(--muted);margin-bottom:15px}
+.thread-empty h2{margin:0;font-size:29px;line-height:1.23;letter-spacing:-1.1px;font-weight:650}
+.thread-empty p{margin:14px 0 0;max-width:315px;color:var(--muted);font-size:13px;line-height:1.7}
+.empty-tip{display:flex;align-items:center;gap:8px;margin-top:28px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--muted);padding:9px 12px;font-size:11px}
+.empty-tip span{color:var(--green)}
+.thread-bottom{display:flex;align-items:center;justify-content:space-between;padding:20px 31px;color:var(--muted);font-size:10px}
+.thread-bottom span:last-child{display:flex;gap:5px;align-items:center;font-size:9px;font-weight:700;letter-spacing:.08em}
+.conversation-heading{display:flex;align-items:center;gap:13px;padding:22px 31px;background:var(--paper);border-bottom:1px solid var(--line)}
+.conversation-heading > div:first-of-type{min-width:0;flex:1}
+.large-avatar{width:45px;height:45px;font-size:14px}
+.conversation-heading h2{margin:0;font-size:15px}
+.conversation-heading p{margin:5px 0 0;color:var(--muted);font-size:11px}
+.conversation-badge,.talk-button{display:flex;align-items:center;gap:6px;margin-left:auto;padding:7px 9px;border-radius:6px;background:var(--pale);color:var(--green);font-size:10px;border:1px solid var(--line)}
+.talk-button{font-weight:650;font-size:12px;cursor:pointer}
+.talk-button:hover{background:var(--green);color:var(--canvas)}
+.message-area{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;scrollbar-gutter:stable;padding:25px 32px}
+.message-area:focus-visible{outline:2px solid var(--green);outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){.message-area{scroll-behavior:auto}}
+.message-stack{display:flex;flex-direction:column;gap:12px;max-width:850px;margin:auto}
+.history-label{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:10px;letter-spacing:.1em;font-weight:700;padding:8px 0 20px}
+.history-label span{height:1px;background:var(--line);flex:1}
+.message-row{display:flex;justify-content:flex-start}
+.message-row.outgoing{justify-content:flex-end}
+.message-bubble{max-width:min(75%,600px);padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:14px 14px 14px 3px;color:var(--ink);font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.outgoing .message-bubble{background:var(--pale);border-radius:14px 14px 3px 14px}
+.message-bubble p{margin:0}
+.message-bubble time{display:block;color:var(--muted);font-size:10px;margin-top:8px}
+.message-bubble img,.message-bubble video{display:block;max-width:100%;max-height:350px;border-radius:8px;margin-bottom:8px}
+.attachment{display:flex;align-items:center;gap:6px;color:var(--green);margin-bottom:8px;text-decoration:none}
+.message-empty{text-align:center;color:var(--muted);margin-top:80px}
+.read-only-bar{display:flex;align-items:center;justify-content:center;gap:8px;padding:19px;border-top:1px solid var(--line);background:var(--paper);color:var(--muted);font-size:11px}
+.kiki-back{display:grid;place-items:center;padding:6px;border:0;border-radius:6px;color:var(--ink);background:var(--pale)}
+.kiki-page{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:24px;padding:60px 32px 32px}
+.kiki-intro{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:500px}
+.kiki-icon{display:grid;place-items:center;width:55px;height:55px;margin-bottom:24px;border:1px solid var(--line);border-radius:16px;color:var(--green);background:var(--pale)}
+.kiki-intro h2{margin:0;font-size:27px;letter-spacing:-.7px}
+.kiki-intro p,.kiki-unavailable p{color:var(--muted);line-height:1.6}
+.context-message,.kiki-unavailable{width:min(100%,620px);padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.context-message span{color:var(--green);font-size:10px;font-weight:700;letter-spacing:.08em}
+.context-message p{line-height:1.6;overflow-wrap:anywhere}
+.context-message small{color:var(--muted)}
+.kiki-unavailable strong{font-size:13px}
+.kiki-unavailable p{margin:6px 0 0;font-size:12px}
+.kiki-composer{display:flex;gap:10px;padding:18px 32px;border-top:1px solid var(--line);background:var(--paper)}
+.kiki-composer input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--canvas);color:var(--ink)}
+.kiki-composer button{padding:0 20px;border:0;border-radius:8px;background:var(--pale);color:var(--muted);font-weight:650}
+.back-button,.mobile-menu{display:none}
+.icon{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:1050px){.sidebar{width:185px}.inbox-panel{width:330px}}
+@media (max-width:760px){
+  .dashboard{min-height:0}
+  .sidebar{display:none}
+  .inbox-panel,.thread-panel{width:100%;flex:1;border:0}
+  .mobile-hidden{display:none!important}
+  .inbox-heading{padding-top:30px}
+  .back-button,.kiki-back{display:grid;place-items:center;border:0;background:var(--pale);color:var(--green);padding:8px;border-radius:8px;margin-right:2px}
+  .conversation-heading{padding:18px 20px}
+  .message-area{padding:20px}
+  .thread-bottom{padding:18px 20px}
+  .mobile-menu{display:flex;align-items:center;gap:8px;position:fixed;right:16px;bottom:16px;z-index:5;border:1px solid var(--line);background:var(--paper);color:var(--green);border-radius:999px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:12px;font-weight:650}
+}
+</style>
+</head>
+<body>
+<div class="dashboard" id="app">
+  <aside class="sidebar" aria-label="Workspace navigation">
+    <div class="brand"><span class="brand-mark"><svg class="icon" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span><span>kiki<span class="brand-dot">.</span></span></div>
+    <div class="workspace-label">WORKSPACE</div>
+    <div class="workspace-card"><span class="workspace-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg></span><span class="workspace-copy"><strong>Kiki workspace</strong><small>Your conversations</small></span></div>
+    <div class="nav-active"><svg class="icon" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Inbox</span><span class="nav-count" id="navCount">—</span></div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-note"><span class="note-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg></span><strong>Token balance</strong><p id="tokenNote">Checking balance...</p><button class="increase-tokens" id="increaseTokens" disabled title="Connect Kiki to increase tokens">Increase tokens</button></div>
+      <div class="profile"><span class="profile-avatar">K</span><span><strong>Kiki inbox</strong><small>Workspace</small></span></div>
+    </div>
+  </aside>
+
+  <section class="inbox-panel" id="inboxPanel" aria-label="Conversations">
+    <div class="inbox-heading">
+      <div>
+        <h1>Inbox <span class="heading-count" id="headingCount">—</span></h1>
+        <p>All your conversations in one place.</p>
+      </div>
+      <button class="icon-button refresh" id="refreshBtn" aria-label="Refresh conversations" title="Refresh conversations">
+        <svg class="icon" id="refreshIcon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+      </button>
+    </div>
+    <div class="search-wrap">
+      <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <label class="sr-only" for="search">Search name or phone</label>
+      <input id="search" placeholder="Search conversations..." autocomplete="off"/>
+      <button id="clearSearch" hidden aria-label="Clear search"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="list-toolbar"><div class="list-tab">All conversations <span id="tabCount">—</span></div><span class="list-hint">RECENT</span></div>
+    <div class="chat-list" id="chatList" aria-live="polite"></div>
+    <div class="sample-notice" id="sampleNotice" hidden><div><strong>Sample conversations</strong><span>Live inbox not connected</span></div><button id="retrySample">Retry connection</button></div>
+    <div class="list-footer"><span class="status-dot" id="statusDot"></span><span id="statusText">Connecting...</span><span class="footer-spacer"></span><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg> <span>Private workspace</span></div>
+  </section>
+
+  <main class="thread-panel" id="threadPanel">
+    <div id="threadEmpty">
+      <span class="status-dot sr-only" id="emptyDot"></span>
+      <span class="sr-only" id="emptyStatus">Connecting</span>
+      <div class="thread-empty">
+        <div class="empty-art">
+          <span class="art-back"><svg class="icon" style="width:39px;height:39px" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>
+          <span class="art-front"><svg class="icon" style="width:40px;height:40px" viewBox="0 0 24 24"><path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4c0-1.1.9-2 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/></svg></span>
+          <span class="art-spark"><svg class="icon" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg></span>
+        </div>
+        <span class="empty-kicker">YOUR INBOX, SIMPLIFIED</span>
+        <h2>Good conversations<br/>start here.</h2>
+        <p>Select a conversation from your inbox to see the full message history.</p>
+        <div class="empty-tip"><span><svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span> Choose a conversation to get started</div>
+      </div>
+      <div class="thread-bottom"><span>Made for meaningful conversations</span><span>KIKI INBOX <svg class="icon" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span></div>
+    </div>
+    <div id="threadActive" hidden></div>
+  </main>
+  <button class="mobile-menu" id="mobileMenu" hidden><svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg> Conversations</button>
+</div>
+<script>
+const sampleChats = [
+  { phone: 'sample-maya', label: 'Maya Chen', last_at: '10:42 AM', last_dir: 'in', last_body: 'That sounds perfect. Thanks for keeping me updated!' },
+  { phone: 'sample-jordan', label: 'Jordan Ellis', last_at: 'Yesterday', last_dir: 'out', last_body: 'I’ll send the updated details over shortly.' },
+];
+const sampleThreads = {
+  'sample-maya': {
+    user: { name: 'Maya Chen', phone: 'Sample conversation', role: 'Example contact' },
+    messages: [
+      { id: 0, direction: 'in', body: 'Hi there! I wanted to follow up on the project timeline we discussed last week.', at: 'Monday · 9:12 AM' },
+      { id: 1, direction: 'out', body: 'Hi Maya! Absolutely — happy to walk through the latest updates with you.', at: 'Monday · 9:18 AM' },
+      { id: 2, direction: 'in', body: 'Wonderful. Our team has been reviewing the initial proposal, and everything is looking really promising so far.', at: 'Monday · 9:21 AM' },
+      { id: 3, direction: 'out', body: 'That’s great to hear. We’ve also been putting together a more detailed plan for the next phase.', at: 'Monday · 9:25 AM' },
+      { id: 4, direction: 'in', body: 'Would you be able to share a little more about what that phase includes?', at: 'Monday · 9:28 AM' },
+      { id: 5, direction: 'out', body: 'Of course. We’ll start with a short discovery session, align on the priorities, and then share a clear set of milestones for the work ahead.', at: 'Monday · 9:35 AM' },
+      { id: 6, direction: 'in', body: 'That sounds like a good approach. It would be helpful to involve our operations team in the discovery session as well.', at: 'Monday · 9:41 AM' },
+      { id: 7, direction: 'out', body: 'Definitely. We can make sure everyone has a chance to contribute and that the plan reflects how your team works day to day.', at: 'Monday · 9:46 AM' },
+      { id: 8, direction: 'in', body: 'Perfect. Do you have an idea of when we could schedule the first meeting?', at: 'Tuesday · 10:02 AM' },
+      { id: 9, direction: 'out', body: 'We have a few openings next week. I can send over some options and you can choose whatever works best for your team.', at: 'Tuesday · 10:09 AM' },
+      { id: 10, direction: 'in', body: 'Wednesday afternoon would probably be easiest for us. I’ll check internally and confirm.', at: 'Tuesday · 10:15 AM' },
+      { id: 11, direction: 'out', body: 'Great, I’ll hold a tentative spot for Wednesday. No rush — just let me know once you’ve had a chance to check.', at: 'Tuesday · 10:22 AM' },
+      { id: 12, direction: 'in', body: 'Thanks! One more question: will we receive a summary after the session?', at: 'Tuesday · 10:30 AM' },
+      { id: 13, direction: 'out', body: 'Yes, we’ll share a concise recap with the decisions, next steps, and the people responsible for each item.', at: 'Tuesday · 10:36 AM' },
+      { id: 14, direction: 'in', body: 'That’s exactly what we need. It will make it much easier to keep everyone on the same page.', at: 'Tuesday · 10:40 AM' },
+      { id: 15, direction: 'out', body: 'Happy to help. I’ll also include a draft timeline so your team has a useful reference for planning.', at: 'Today · 10:38 AM' },
+      { id: 16, direction: 'in', body: 'That sounds perfect. Thanks for keeping me updated!', at: 'Today · 10:42 AM' },
+    ],
+  },
+  'sample-jordan': {
+    user: { name: 'Jordan Ellis', phone: 'Sample conversation', role: 'Example contact' },
+    messages: [
+      { id: 0, direction: 'in', body: 'Hi! Just checking in about the details for the upcoming review.', at: 'Yesterday · 2:04 PM' },
+      { id: 1, direction: 'out', body: 'Hi Jordan. We’re finalizing the agenda now and will share it with you this afternoon.', at: 'Yesterday · 2:11 PM' },
+      { id: 2, direction: 'in', body: 'Great. Could we also make time to discuss the feedback from the last session?', at: 'Yesterday · 2:18 PM' },
+      { id: 3, direction: 'out', body: 'Absolutely. I’ve added a dedicated section so we can go through the feedback together.', at: 'Yesterday · 2:24 PM' },
+      { id: 4, direction: 'in', body: 'Thank you. Our team will bring a few notes and questions to the meeting.', at: 'Yesterday · 2:31 PM' },
+      { id: 5, direction: 'out', body: 'Perfect. That will help us make the conversation as useful as possible.', at: 'Yesterday · 2:35 PM' },
+      { id: 6, direction: 'in', body: 'Can you confirm who will be joining from your side?', at: 'Yesterday · 2:40 PM' },
+      { id: 7, direction: 'out', body: 'Our project lead and operations partner will both be there, along with me.', at: 'Yesterday · 2:44 PM' },
+      { id: 8, direction: 'in', body: 'That sounds good. I’ll let the rest of the team know.', at: 'Yesterday · 2:48 PM' },
+      { id: 9, direction: 'out', body: 'I’ll send the updated details over shortly.', at: 'Yesterday · 2:51 PM' },
+    ],
+  },
+};
+
+const chatList = document.getElementById('chatList');
+const inboxPanel = document.getElementById('inboxPanel');
+const threadPanel = document.getElementById('threadPanel');
+const threadEmpty = document.getElementById('threadEmpty');
+const threadActive = document.getElementById('threadActive');
+const searchEl = document.getElementById('search');
+const clearSearch = document.getElementById('clearSearch');
+const refreshBtn = document.getElementById('refreshBtn');
+const refreshIcon = document.getElementById('refreshIcon');
+const mobileMenu = document.getElementById('mobileMenu');
+const sampleNotice = document.getElementById('sampleNotice');
+const retrySample = document.getElementById('retrySample');
+const navCount = document.getElementById('navCount');
+const headingCount = document.getElementById('headingCount');
+const tabCount = document.getElementById('tabCount');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const emptyDot = document.getElementById('emptyDot');
+const emptyStatus = document.getElementById('emptyStatus');
+const tokenNote = document.getElementById('tokenNote');
+
+let activePhone = '';
+let chats = [];
+let showingSample = false;
+let talkMode = false;
+let mobileList = true;
+let connected = false;
+let lastThread = null;
+
+const isMobile = () => window.matchMedia('(max-width:760px)').matches;
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function initials(name) {
+  return (name || '').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
+}
+async function api(path) {
+  const r = await fetch(path, { credentials: 'same-origin' });
+  if (!r.ok) throw new Error(await r.text() || r.statusText);
+  return r.json();
+}
+function setCounts(n) {
+  const v = (n == null) ? '—' : String(n);
+  navCount.textContent = v;
+  headingCount.textContent = v;
+  tabCount.textContent = v;
+}
+function setStatus(ok, text) {
+  connected = ok;
+  statusDot.classList.toggle('offline', !ok);
+  emptyDot.classList.toggle('offline', !ok);
+  statusText.textContent = text;
+  emptyStatus.textContent = ok ? 'Connected' : (text === 'Viewing sample data' ? 'Not connected' : (text || 'Not connected'));
+  tokenNote.textContent = ok ? 'Connected to live inbox.' : 'Balance unavailable until Kiki is connected.';
+}
+function syncMobile() {
+  if (!isMobile()) {
+    inboxPanel.classList.remove('mobile-hidden');
+    threadPanel.classList.remove('mobile-hidden');
+    mobileMenu.hidden = true;
+    return;
+  }
+  inboxPanel.classList.toggle('mobile-hidden', !mobileList);
+  threadPanel.classList.toggle('mobile-hidden', mobileList);
+  mobileMenu.hidden = !(!mobileList && !activePhone);
+}
+function selectedPhone() {
+  if (showingSample) return activePhone.startsWith('sample-') ? activePhone : sampleChats[0].phone;
+  return activePhone.startsWith('sample-') ? '' : activePhone;
+}
+function filteredSample() {
+  const q = searchEl.value.trim().toLowerCase();
+  return sampleChats.filter(c => (`${c.label} ${c.phone}`).toLowerCase().includes(q));
+}
+function chatRow(c, selected) {
+  const prefix = c.last_dir === 'out' ? 'You: ' : '';
+  const group = c.is_group ? '<span class="group-tag"><svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Group</span>' : '';
+  return '<button class="chat-row' + (selected ? ' selected' : '') + '" data-phone="' + esc(c.phone) + '">' +
+    '<span class="chat-avatar">' + esc(initials(c.label || c.phone)) + '</span>' +
+    '<span class="chat-content"><span class="chat-top"><strong>' + esc(c.label || c.phone) + '</strong><time>' + esc(c.last_at || '') + '</time></span>' +
+    '<span class="chat-preview">' + esc(prefix + (c.last_body || 'No messages yet')) + '</span>' + group + '</span></button>';
+}
+function renderChatList(list) {
+  const phone = selectedPhone();
+  if (!list.length) {
+    chatList.innerHTML = '<div class="list-message"><span class="list-message-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span><strong>No conversations found</strong><p>' +
+      (searchEl.value.trim() ? 'Try a different name or phone number.' : 'New conversations will appear here.') + '</p></div>';
+    return;
+  }
+  chatList.innerHTML = list.map(c => chatRow(c, c.phone === phone)).join('');
+  chatList.querySelectorAll('.chat-row').forEach(btn => {
+    btn.onclick = () => {
+      activePhone = btn.dataset.phone;
+      talkMode = false;
+      mobileList = false;
+      syncMobile();
+      renderChatList(list);
+      loadThread(true);
+    };
+  });
+}
+async function loadChats() {
+  refreshIcon.classList.add('spinning');
+  try {
+    const q = encodeURIComponent(searchEl.value.trim());
+    const data = await api('/dashboard/api/chats?limit=100&q=' + q);
+    chats = data.chats || [];
+    showingSample = false;
+    sampleNotice.hidden = true;
+    setCounts(chats.length);
+    setStatus(true, 'Inbox connected');
+    renderChatList(chats);
+  } catch (e) {
+    showingSample = true;
+    sampleNotice.hidden = false;
+    chats = filteredSample();
+    if (!activePhone.startsWith('sample-')) activePhone = sampleChats[0].phone;
+    setCounts(chats.length);
+    setStatus(false, 'Viewing sample data');
+    renderChatList(chats);
+    loadThread(false);
+  } finally {
+    refreshIcon.classList.remove('spinning');
+  }
+}
+function messageHtml(msgs) {
+  return '<div class="message-stack"><div class="history-label"><span></span>CONVERSATION HISTORY<span></span></div>' +
+    msgs.map(m => {
+      const out = m.direction === 'out';
+      const media = (m.media || []).map(x => {
+        if (!x.url) return '';
+        if (x.kind === 'image') return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener"><img src="' + esc(x.url) + '" alt="Image attachment" loading="lazy"/></a>';
+        if (x.kind === 'video') return '<video controls src="' + esc(x.url) + '" preload="metadata"></video>';
+        const name = (x.path || '').split('/').pop() || 'View attachment';
+        return '<a class="attachment" href="' + esc(x.url) + '" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>' + esc(name) + '</a>';
+      }).join('');
+      return '<div class="message-row' + (out ? ' outgoing' : '') + '"><div class="message-bubble">' + media +
+        (m.body ? '<p>' + esc(m.body) + '</p>' : '') +
+        '<time>' + esc(m.at || '') + ' · ' + (out ? 'Sent' : 'Received') + '</time></div></div>';
+    }).join('') + '</div>';
+}
+function renderTalk(name, data) {
+  const msgs = data?.messages || [];
+  const latest = [...msgs].reverse().find(m => m.direction !== 'out' && m.body);
+  threadEmpty.hidden = true;
+  threadActive.hidden = false;
+  threadActive.innerHTML =
+    '<div class="conversation-heading"><button class="kiki-back" id="talkBack" aria-label="Back to conversation"><svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button><span class="large-avatar"><svg class="icon" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg></span><div><h2>Talk to Kiki about ' + esc(name) + '</h2><p>Conversation-specific assistant</p></div></div>' +
+    '<div class="kiki-page"><div class="kiki-intro"><span class="kiki-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span><span class="empty-kicker">YOUR CONVERSATION WITH KIKI</span><h2>Keep the conversation going.</h2><p>Talk to Kiki about ' + esc(name) + ' and use their conversation as context.</p></div>' +
+    (latest && latest.body ? '<div class="context-message"><span>RECENT MESSAGE FROM ' + esc(name.toUpperCase()) + '</span><p>' + esc(latest.body) + '</p><small>' + esc(latest.at || '') + '</small></div>' : '') +
+    '<div class="kiki-unavailable"><strong>Balance left: unavailable</strong><p>Messaging and token balance require a connected Kiki service.</p><button class="increase-tokens" disabled title="Connect Kiki to increase tokens">Increase tokens</button></div></div>' +
+    '<div class="kiki-composer"><input aria-label="Message Kiki" placeholder="Connect Kiki to start a conversation" disabled/><button disabled>Send</button></div>';
+  document.getElementById('talkBack').onclick = () => { talkMode = false; loadThread(false); };
+}
+function renderThreadShell(name, phone, role) {
+  threadEmpty.hidden = true;
+  threadActive.hidden = false;
+  threadActive.innerHTML =
+    '<div class="conversation-heading"><button class="back-button" id="backBtn" aria-label="Back to conversations"><svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button><span class="large-avatar">' + esc(initials(name)) + '</span><div><h2>' + esc(name) + '</h2><p>' + esc(phone) + (role ? ' · ' + esc(role) : '') + '</p></div>' +
+    '<button class="conversation-badge talk-button" id="talkBtn"><svg class="icon" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg> Talk to Kiki</button></div>' +
+    '<div class="message-area" id="messageArea" role="region" aria-label="Conversation history" tabindex="0"><div class="message-empty">Loading messages...</div></div>' +
+    '<div class="read-only-bar"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>This is a read-only view of your conversation history.</span></div>';
+  document.getElementById('backBtn').onclick = () => { mobileList = true; syncMobile(); };
+  document.getElementById('talkBtn').onclick = () => { talkMode = true; loadThread(false); };
+}
+async function loadThread(scrollBottom) {
+  const phone = selectedPhone();
+  if (!phone) {
+    threadEmpty.hidden = false;
+    threadActive.hidden = true;
+    return;
+  }
+  const active = (showingSample ? sampleChats : chats).find(c => c.phone === phone);
+  let data = null;
+  if (showingSample) {
+    data = sampleThreads[phone];
+  } else {
+    try {
+      data = await api('/dashboard/api/messages?phone=' + encodeURIComponent(phone) + '&limit=200');
+    } catch (e) {
+      renderThreadShell(active?.label || phone, phone, '');
+      document.getElementById('messageArea').innerHTML = '<div class="message-empty">Unable to load this conversation. Please try again.</div>';
+      return;
+    }
+  }
+  lastThread = data;
+  const u = data?.user || {};
+  const name = u.name || active?.label || u.phone || phone;
+  if (talkMode) {
+    renderTalk(name, data);
+    return;
+  }
+  renderThreadShell(name, u.phone || phone, u.role || '');
+  const area = document.getElementById('messageArea');
+  const msgs = data?.messages || [];
+  if (!msgs.length) {
+    area.innerHTML = '<div class="message-empty">No messages yet.</div>';
+    return;
+  }
+  area.innerHTML = messageHtml(msgs);
+  if (scrollBottom) area.scrollTop = area.scrollHeight;
+}
+
+let qTimer;
+searchEl.oninput = () => {
+  clearSearch.hidden = !searchEl.value;
+  clearTimeout(qTimer);
+  qTimer = setTimeout(() => {
+    if (showingSample) {
+      chats = filteredSample();
+      setCounts(chats.length);
+      renderChatList(chats);
+    } else {
+      loadChats();
+    }
+  }, 200);
+};
+clearSearch.onclick = () => { searchEl.value = ''; clearSearch.hidden = true; loadChats(); };
+refreshBtn.onclick = () => loadChats();
+retrySample.onclick = () => loadChats();
+mobileMenu.onclick = () => { mobileList = true; syncMobile(); };
+window.addEventListener('resize', syncMobile);
+
+async function boot() {
+  syncMobile();
+  chatList.innerHTML = '<div class="list-message">Loading conversations...</div>';
+  await loadChats();
+  if (selectedPhone()) await loadThread(true);
+  setInterval(() => {
+    loadChats();
+    if (selectedPhone() && !talkMode) loadThread(false);
+  }, 8000);
+}
+boot();
+</script>
+</body>
+</html>

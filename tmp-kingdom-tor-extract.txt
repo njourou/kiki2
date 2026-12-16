@@ -1,0 +1,722 @@
+===== Kingdom_Sacco_TOR_Backend_Redesign.pdf =====
+                                                                KINGDOM SACCO SOCIETY LIMITED — TERMS OF REFERENCE
+
+
+                          KINGDOM SACCO SOCIETY LIMITED
+                             TERMS OF REFERENCE (TOR)
+  Request for Quotation: Design, Build, and Implementation of an API-First, Domain-Driven
+              Microservices Backend to Replace Existing Business Logic Systems
+
+ Reference No.                          KSL/ICT/RFQ/2026
+
+ Issuing Department                     ICT Department, Kingdom Sacco Society Limited
+
+ Source Document                        Kingdom Sacco ICT System Architecture Redesign
+
+ Document Type                          Terms of Reference — Request for Quotation (RFQ)
+
+ Submission Deadline                    1st Dec 2026| East Africa Time (EAT) to it@kingdomsacco.com
+
+
+
+
+1. Introduction and Background
+Kingdom Sacco Society Limited ("the Sacco") is a SASRA-regulated deposit-taking savings and credit cooperative
+society serving over 10,000 members.
+
+The Sacco's ICT Department has produced an internal draft solution document proposing a redesign of the backend
+toward a modern, API-first, domain-driven, service-oriented platform. The core banking system is retained as the
+financial ledger of record, with a dedicated adapter layer handling all interaction with it, while a new application tier
+owns business logic and exposes clean REST APIs to the mobile application and future channels.
+
+The migration follows a low-risk Strangler Fig approach: new capabilities are built in the new architecture while
+existing structure is incrementally replaced behind stable API contracts that client applications do not need to change
+to consume. This Terms of Reference (TOR) sets out the background, scope of work, technical requirements,
+deliverables, evaluation criteria, and submission instructions for vendors invited to submit a quotation and technical
+proposal to design and implement this redesign.
+
+
+2. Objectives of the Assignment
+  • Replace existing business logic with a versioned, testable, API-first application tier organised around business
+     domains (Members, Loans, Savings, Transactions), following Domain-Driven Design (DDD) principles.
+  • Retain the core banking system strictly as the system of record for accounting postings.
+  • Deliver a hardened API Gateway and security layer providing authentication, rate limiting, TLS termination,
+     routing, and API versioning so the existing mobile application continues to function without disruption
+     throughout the migration.
+  • Introduce asynchronous, event-driven communication between services via a message broker to decouple
+     services, support retries, and enable future scaling without code changes.
+  • Deliver full set of core and supporting microservices — migrating all existing logic flows behind stable API
+     contracts and decommissioning legacy SQL Agent jobs.
+  • Ensure the redesigned architecture satisfies SASRA regulatory requirements for complete, tamper-proof audit
+     trails and data integrity.
+  • Transfer full technical ownership, documentation, and capability to the Sacco's internal ICT team by the end
+     of the engagement.
+
+
+
+                                  Page 1 of 7 | Confidential — For Vendor RFQ Purposes Only
+                                                               KINGDOM SACCO SOCIETY LIMITED — TERMS OF REFERENCE
+
+3. Scope of Work
+The engagement covers the design, build, testing, and deployment of the architecture set out in the Sacco's internal
+document, structured into the layers and workstreams below. Vendors may propose refinements, provided the core
+objectives, architecture principles, delivery approach are preserved.
+
+3.1 Guiding Architecture Principles
+  • API-First — every capability exposed as a versioned REST API; no client calls the database directly.
+  • Domain-Driven — code organised around business domains (Members, Loans, Savings, Transactions), not
+     database tables.
+  • Strangler Fig — no big-bang rewrite; new features built in the new architecture, existing business logic
+     replaced incrementally behind stable API contracts.
+  • Event-Driven — services communicate asynchronously via a message broker, decoupling services and
+     enabling retry logic.
+
+3.2 Client Layer and API Gateway
+  • Support client channel- mobile application connecting exclusively through the API Gateway.
+  • Deliver a single, hardened API Gateway providing JWT/OAuth2 authentication and authorisation, per-client
+     and per-endpoint rate limiting, SSL/TLS termination, request routing and load balancing, and API versioning
+     (/api/v1/, /api/v2/) so existing mobile clients remain unaffected during migration.
+  • Recommended tooling: Kong Gateway, Azure API Management, or NGINX Plus — vendor to propose and
+     justify choice.
+
+3.3 Core Domain Services
+  • Member Service — registration, KYC document capture and verification, profile management, member status
+     management (active, dormant, suspended, deceased), guarantor relationships and group management.
+  • Loan Service — product catalogue and eligibility rules, application intake and status tracking, credit scoring
+     orchestration , Loan Application, Loan Repayment, Mobiloan application, Loan Appraisal. repayment
+     schedule generation, prepayment and restructuring.
+  • Savings Service — savings account types (ordinary, fixed deposit, shares, FOSA), deposit and withdrawal
+     processing, interest accrual and rate management, minimum balance enforcement and standing orders, cheque
+     book applications, ATM card applications etc.
+  • Transaction Service — unified ledger of all money movements, double-entry bookkeeping validation before
+     posting, reconciliation engine matching internal records against CBS postings, balance enquiry and
+     transaction history APIs.
+
+3.4 Supporting Services
+  • Notification Service — outbound SMS ,email (SendGrid/SMTP), and push notifications (FCM/APNs), with
+     centrally managed templates.
+  • Reporting Service — member statements, loan schedules, portfolio reports, and CBK/SASRA regulatory
+     returns, reading from a dedicated replica or data warehouse; scheduled and on-demand generation.
+  • Audit & Logging Service — immutable, append-only audit trail of all state changes across all services,
+     required for SASRA compliance.
+  • Scheduler/Job Service — replacement for SQL Agent jobs; manages monthly interest calculations, loan due-
+     date reminders, dormancy flag updates, statement generation, and direct debit runs, configurable without code
+     changes.
+
+3.5 Message Broker (Asynchronous Layer)
+
+
+                                 Page 2 of 7 | Confidential — For Vendor RFQ Purposes Only
+                                                               KINGDOM SACCO SOCIETY LIMITED — TERMS OF REFERENCE
+
+  • Implementation of an event-driven message broker so that, for example, a loan approval event is consumed
+     independently by the Notification, Transaction, and Audit services, each with automatic retry on failure.
+  • Recommended tooling: Apache Kafka (preferred for high-throughput event streaming) or RabbitMQ (simpler
+     task queues) — vendor to propose and justify choice.
+
+3.6 Integration Layer
+  • Core banking system Adapter — sole channel of communication with CBS via its OData v4 API or Business
+     Central Integration Layer; handles posting journals, retrieving GL entries, and synchronising account
+     balances.
+  • Payment Gateway Adapter — integration with the M-PESA Daraja API for mobile money collections and
+     disbursements, and with bank settlement APIs for EFT/RTGS transactions.
+
+3.7 Data Layer
+  • Each service to own its own data store; no service queries another service's database directly.
+  • Primary relational database per service (PostgreSQL preferred; SQL Server where justified) for transactional
+     data with strong consistency guarantees.
+  • Redis cache for session tokens, rate-limit counters, and frequently read reference data (interest rates, product
+     configuration).
+  • Document store (MongoDB or equivalent) for semi-structured data — loan application documents, audit
+     event logs, communication history.
+  • Data warehouse (e.g., BigQuery, Redshift, or open-source equivalent) for BI dashboards, trend analysis, and
+     regulatory reporting.
+
+3.8 Testing, Security, and Quality Assurance
+  • Unit, integration, load, and user acceptance testing for every service prior to production cutover.
+  • Security testing of the API Gateway and authentication service, including a penetration test prior to the first
+     production migration.
+  • Reconciliation testing between the Transaction Service ledger.
+
+3.9 Deployment, Documentation, and Knowledge Transfer
+  • Containerisation (Docker) and orchestration (Kubernetes), with CI/CD pipeline and monitoring baseline
+     established before service development begins.
+  • Full technical documentation: architecture diagrams, OpenAPI/Swagger contracts for all core services, data
+     dictionaries, deployment runbooks, and disaster recovery procedures.
+  • Structured knowledge transfer and hands-on training for the Sacco's internal ICT team, including upskilling in
+     REST API design, Domain-Driven Design, container deployment, and distributed systems concepts.
+  • Post-implementation support/warranty period as proposed by the vendor (minimum period to be stated in the
+     quotation).
+
+
+4. Delivery Approach
+The migration is to be delivered in one phase, consistent with the Sacco's internal Strangler Fig migration strategy.
+At every boundary, the mobile application must continue to operate without disruption; existing business logic is
+decommissioned only after their replacement service has run in production and been validated.
+
+ Phase              Period            Key Activities
+
+
+
+
+                                 Page 3 of 7 | Confidential — For Vendor RFQ Purposes Only
+                                                                 KINGDOM SACCO SOCIETY LIMITED — TERMS OF REFERENCE
+
+
+ Phase 1             Months 1-3         Build all remaining core and supporting services: Member, Loan, Savings,
+                                        Transaction, Notification, Reporting, Audit & Logging, and Scheduler
+                                        services.
+                                        Migrate the current business logic flow behind stable API contracts.
+                                        Introduce the message broker for asynchronous event handling.
+                                        Decommission the existing business logic flow.
+                                        Complete audit and compliance review; migrate the mobile app to v2 API
+                                        endpoint.
+
+
+5. Key Deliverables
+  1. Inception Report, including validated domain boundaries and a target service and migration phase.
+  2. Signed-off OpenAPI/Swagger contracts for all core services, agreed before service development begins.
+  3. Working API Gateway with authentication, rate limiting, routing, and versioning, demonstrated via a proof-
+     of-concept member balance enquiry flowing end-to-end through the new stack.
+  4. Member, Loan, Savings, Transaction, Notification, Reporting, Audit & Logging, and Scheduler services in
+     production, with all target existing business logic decommissioned.
+  5. Message broker implementation with documented event schemas and retry/failure handling.
+  6. Payment Gateway Adapter, each independently documented and tested.
+  7. Test Plans and Test/UAT Reports for each service and each migration phase.
+  8. Security Assessment and Penetration Test Report for the API Gateway and authentication service.
+  9. Audit logging schema signed off by the Team Lead prior to go-live.
+  10. Deployment and Operations Runbook, including rollback and disaster recovery procedures.
+  11. Full technical and user documentation set, including architecture diagrams and data dictionaries.
+  12. Knowledge transfer and training records/sign-off for the internal ICT team.
+  13. Post-implementation support report at the end of the warranty period.
+
+
+6. Technology Stack — Recommendations and Options
+The technology directions below reflect the Sacco's internal architecture proposal, which favours open, cloud-
+agnostic technologies proven at scale in banking and financial services. Vendors should state their proposed stack
+against each row and justify any deviation.
+
+ Concern                          Recommended Option(s)
+
+ Migration Pattern                Strangler Fig — incremental replacement of existing business logic behind stable
+                                  API contracts
+
+ API Services                     Node.js (TypeScript); or Java 21 + Spring Boot 3; or .NET Core 8 (C#). Services
+                                  may mix runtimes, communicating via REST/gRPC through the gateway.
+
+ API Gateway                      Kong Gateway (preferred, open-source); or AWS API Gateway / Azure API
+                                  Management (fully managed); or NGINX Plus
+
+ Message Broker                   Apache Kafka (preferred for high-throughput event streaming); or RabbitMQ; or
+                                  AWS SQS / Azure Service Bus
+
+ Containerisation                 Docker + Kubernetes, cloud-agnostic (AWS EKS, GCP GKE, Azure AKS, or self-
+                                  managed)
+
+
+
+
+                                   Page 4 of 7 | Confidential — For Vendor RFQ Purposes Only
+                                                                KINGDOM SACCO SOCIETY LIMITED — TERMS OF REFERENCE
+
+
+ Primary Database               PostgreSQL (preferred, per service); MySQL 8 as a viable alternative for simpler
+                                services
+
+ Cache Layer                    Redis, self-hosted or managed (e.g. AWS ElastiCache, Upstash)
+
+ Document Store                 MongoDB Atlas (multi-cloud); or Elasticsearch for search/log aggregation
+
+ Data Warehouse                 Google BigQuery or AWS Redshift; or Apache Superset on PostgreSQL for leaner
+                                deployments
+
+ CI/CD Pipeline                 GitHub Actions; or GitLab CI/CD; or Jenkins (on-premise)
+
+ APM Monitoring                 Prometheus + Grafana (preferred, open-source); or Datadog / New Relic; or AWS
+                                CloudWatch / GCP Cloud Monitoring
+
+
+7. Key Risks Vendors Must Address in Their Proposal
+The Sacco's internal solution document identifies the following risks. Vendors are required to describe, in their
+technical proposal, their specific mitigation approach for each.
+
+7.1 Data Consistency (Distributed Transactions)
+A failure mid-flow (e.g., a loan approved but the posting to CBS fails) can leave data inconsistent. Vendors should
+propose an approach such as the Outbox Pattern — writing events to a local table atomically with the business record,
+then relaying them to the message broker — to ensure eventual consistency without distributed transactions.
+
+7.2 Team Upskilling
+These changes requires the Sacco's ICT team to adopt REST API design, Domain-Driven Design, container
+deployment, and distributed systems concepts. Vendors should propose training sprints early and, where relevant,
+short architectural review engagements for the first services built.
+
+7.3 Mobile App Continuity
+The existing mobile application must continue working throughout the migration. Vendors should confirm their
+approach to API versioning (/v1, /v2) so the app remains on a stable contract while new and migrated endpoints are
+released separately, without forcing an app update until migration is complete.
+
+
+8. Vendor Eligibility and Requirements
+  • Proven track record designing and delivering domain-driven microservices architectures for financial services,
+     banking, or fintech clients (references required).
+  • Demonstrated experience with at least one of the recommended API service stacks (Node.js/TypeScript,
+     Java/Spring Boot, or .NET Core), plus API gateway, message broker, and container orchestration
+     technologies listed in Section 6.
+  • Experience with the Strangler Fig or comparable incremental legacy-to-microservices migration approach in a
+     live, production financial environment.
+  • Demonstrated experience integrating with Data API or equivalent, and ideally with M-PESA Daraja API and
+     Kenyan credit reference bureaus.
+  • Understanding of SASRA regulatory requirements and audit/data-retention expectations for deposit-taking
+     Saccos, or equivalent financial-sector compliance experience.
+  • Valid business registration, tax compliance certificate, and relevant professional certifications of key
+     personnel.
+
+
+9. Quotation Submission Requirements
+
+
+                                  Page 5 of 7 | Confidential — For Vendor RFQ Purposes Only
+                                                                  KINGDOM SACCO SOCIETY LIMITED — TERMS OF REFERENCE
+
+9.1 Technical Proposal
+  • Company profile and relevant experience, including at least three (3) reference projects of similar scope and
+     scale.
+  • Understanding of the assignment and proposed technical approach, including any recommended adjustments
+     to the architecture or technology stack in Sections 3 and 6.
+  • Project team composition, and relevant certifications of key personnel.
+  • Risk mitigation approach addressing each risk in Section 7.
+  • Proposed testing, security assurance, and quality assurance approach, including penetration test.
+  • Proposed knowledge transfer and post-implementation support plan, including warranty period.
+
+9.2 Financial Proposal
+  • Itemised cost breakdown by service/workstream (design, development, integration, testing, deployment,
+     training, and support).
+  • Professional fees, licensing costs (if any), and any third-party/infrastructure costs clearly separated, including
+     any managed-service costs implied by the vendor's proposed stack choices.
+  • Payment milestones proposed, linked to deliverables and phase boundaries.
+  • Validity period of the quotation (minimum 90 days recommended).
+
+9.3 Compliance Documents
+  • Certificate of Incorporation / Business Registration.
+  • Valid Tax Compliance Certificate (KRA).
+  • Company profile, including portfolio of similar past assignments.
+  • Signed declaration of no conflict of interest.
+
+
+10. Evaluation Criteria
+Quotations will be evaluated based on a combination of technical merit and financial competitiveness, using the
+indicative weighting below (subject to confirmation by the Sacco's procurement/tender committee).
+
+ Evaluation Criterion                                                                           Weight
+
+ Relevant technical experience and reference projects                                           25%
+
+ Technical approach, architecture understanding, and phased migration plan                      25%
+
+ Risk mitigation approach (Section 7) and proposed project team competency                      15%
+
+ Security, testing, and regulatory compliance approach                                          15%
+
+ Financial proposal / cost competitiveness                                                      15%
+
+ Post-implementation support, warranty terms, and knowledge transfer plan                       5%
+
+
+11. Submission Instructions
+Interested and qualified vendors should submit their technical and financial proposals via email clearly marked
+"Quotation for Backend Microservices Redesign — RFQ Ref: KSL/ICT/RFQ/2026 addressed to:
+
+The ICT Team Lead
+Kingdom Sacco Society Limited
+Nairobi, Kenya
+
+                                    Page 6 of 7 | Confidential — For Vendor RFQ Purposes Only
+                                                                KINGDOM SACCO SOCIETY LIMITED — TERMS OF REFERENCE
+
+Email: it@kingdomsacco.com
+
+
+Proposals must be received on or before 1st Dec 2026 EAT. The Sacco reserves the right to accept or reject any
+quotation, in whole or in part, and to cancel this RFQ process at any stage without incurring any liability to vendors.
+
+
+13. General Conditions
+  • All information shared by the Sacco during this process, including its internal architecture solution document,
+     is confidential and shall not be disclosed to third parties without written consent.
+  • The Sacco reserves the right to request clarifications, additional information, or a live
+     demonstration/presentation from shortlisted vendors, including a proof-of-concept as described in Section 5.
+  • Any contract arising from this RFQ will be subject to the Sacco's standard procurement terms, data protection
+     obligations, and applicable SASRA regulatory requirements.
+  • Vendors must disclose any actual or potential conflict of interest in their submission.
+
+
+
+
+                                  Page 7 of 7 | Confidential — For Vendor RFQ Purposes Only
+
+===== TOR_Payment_Integration.pdf =====
+                           KINGDOM SACCO SOCIETY LIMITED
+                                 Information & Communication Technology Department
+
+
+                               TERMS OF REFERENCE (TOR)
+        Request for Quotation: Secure Payment Integration Gateway & Event Notification Platform
+
+                                    (STK Push & Deposit Notification System)
+
+Client                             Kingdom Sacco Society Limited
+Document Type                      Terms of Reference / Request for Quotation (RFQ)
+Issued By                          ICT Department, Kingdom Sacco Society Limited
+Response Deadline                  1st Dec 2026
+Submission Channel                 it@kingdomsacco.com
+
+1. Background
+This procurement is NOT a request to build STK Push from scratch. The Sacco is seeking to procure a secure Payment
+Integration Gateway and Event Notification Platform that will front and standardize access to the existing STK Push
+capability (onboarding, authentication, validation, tracking, and monitoring), and that will additionally notify
+downstream systems and members of credit and debit transactions as they occur.
+This Terms of Reference has been prepared by the ICT Department to guide competing vendors in submitting
+comparable, evaluable technical and commercial proposals. It sets out the required scope, technical standards, security
+requirements, and deliverables. Vendors are expected to respond against each numbered requirement rather than submit
+generic marketing material.
+
+2. Objective
+To engage a competent vendor to design, build, test, and deploy an integration gateway that:
+  •   Provides a secure, standardized integration point to the Sacco's existing STK Push capability — covering partner
+      onboarding, authentication, and member/account validation against the core banking system — without re-
+      implementing the underlying mobile money payment logic.
+  •   Detects and publishes core banking transaction events (credits and debits) in near real time, without degrading
+      performance of the live transaction database.
+  •   Delivers those events reliably to subscribing internal and external systems via webhooks, with retry and
+      guaranteed-delivery mechanisms.
+  •   Provides centralized observability (logging, tracing, metrics) over the entire integration layer.
+
+3. Scope of Work
+3.1 Integration Management
+The solution shall provide secure onboarding and lifecycle management of integration partners, including:
+  •   Partner/consumer registration
+  •   Credential issuance and management
+  •   Webhook registration per partner
+  •   Subscription management (which event types a partner receives)
+  •   Granular API access control per partner/integration
+
+3.2 Payment Initiation API (STK Push Gateway Integration)
+Note: Kingdom Sacco already has a working STK Push integration live in production. This is not a new payment
+integration to be developed by the vendor, and proposals should not price it as one. The scope under this section is
+limited to exposing and standardizing access to the existing STK Push capability through the new Integration Gateway.
+The Integration Gateway shall wrap the existing STK Push capability with secure, standardized APIs, adding the
+following minimum capabilities:
+  •   Member validation prior to request initiation
+  •   Account validation against the core banking system
+  •   Request tracking with unique reference IDs
+  •   Duplicate request prevention / idempotency
+  •   Asynchronous processing with callback/status updates
+
+3.3 Event Notification Platform
+The solution shall automatically detect and publish business events, at minimum:
+  •   Credit transactions
+  • Debit transactions (deposit and withdrawal notifications)
+Notifications shall be delivered via secure webhooks with guaranteed delivery and automatic retry on failure. Vendors
+should describe their retry strategy (backoff intervals, maximum attempts, dead-letter handling).
+
+3.4 Event Processing Engine
+To avoid contention on operational transaction tables in the core banking database, vendors shall propose an approach
+that reads committed changes rather than polling live tables — for example, The proposed design should provide:
+  •   Minimal impact on live transaction processing
+  •   Near real-time event detection
+  •   Reliable, ordered event sequencing
+  •   Scalable event distribution
+  •   A decoupled processing architecture, extensible to enterprise streaming platforms (e.g. Kafka) as integration
+      volumes grow
+
+3.5 Observability, Logging & Monitoring
+The solution shall provide centralized observability across the integration layer, covering:
+  •   Application and transaction logs
+   • Distributed tracing across services
+   • Operational metrics
+   • A consolidated dashboard for monitoring, incident diagnosis, and trend analysis
+Vendors are free to propose their own tooling; use of open, vendor-neutral standards (e.g. OpenTelemetry) is preferred
+to avoid long-term lock-in and to support future migration.
+
+4. Security Requirements
+The proposed solution must, at minimum, address the following security domains. Vendors should specify the exact
+standards and mechanisms they will implement.
+
+4.1 Authentication
+  •   Industry-standard client authentication (e.g. OAuth2 Client Credentials flow)
+  •   Signed access tokens (e.g. JWT) with defined expiry and rotation policy
+
+4.2 API Protection
+  •   Transport encryption (HTTPS/TLS)
+  •   Request signing to guarantee message integrity
+  •   Replay-attack protection via nonce and timestamp validation
+  •   Idempotency keys on state-changing requests
+
+4.3 Webhook Security
+  •   Signed outbound payloads
+  •   Receiving-endpoint verification before activation
+  •   Secret/key rotation capability
+  •   Delivery verification and audit trail
+
+4.4 Audit & Compliance
+  •   Full audit logging of all requests, approvals, and event deliveries
+  •   Data handling aligned with SASRA regulatory expectations and the Kingdom Sacco ICT security policy
+
+5. Deployment & Architecture
+Vendors shall submit an architecture diagram and narrative describing:
+  1. Proposed hosting model (on-premise, private cloud, or hybrid) and rationale, given Kingdom Sacco's regulatory
+     environment.
+  2. High-availability and disaster-recovery approach.
+  3. Scalability plan for growing transaction and partner volumes.
+
+
+6. Indicative Project Timeline & Deliverables
+Vendors should provide their own effort estimate in the format below (man-hours or man-days per phase), together
+with a proposed calendar duration.
+Phase / Deliverable                                                Vendor Effort Estimate
+Discovery & Design (requirements confirmation, architecture        [Vendor to complete]
+sign-off)
+Development (Integration Gateway, STK Push Gateway                 [Vendor to complete]
+Integration [wrapping the existing STK Push capability — not a
+new build], Event Notification Platform, Event Processing
+Engine)
+Testing (functional, security, load/performance, UAT)              [Vendor to complete]
+Deployment (production installation, configuration, cutover)       [Vendor to complete]
+Hypercare & Post Go-Live Support (warranty period, e.g. 30–90      [Vendor to complete]
+days)
+Documentation & Knowledge Transfer                                 [Vendor to complete]
+
+
+7. Vendor Qualification Criteria
+Vendors must demonstrate the following in their submission:
+  •   Prior experience integrating with core banking or financial services is an added advantage.
+  •   Demonstrated experience with mobile money integration, including STK Push implementations.
+  •   Experience implementing event-driven architectures and/or Change Data Capture solutions.
+  •   Evidence of security practice: certifications, past security audit results, or a description of the vendor's secure
+      development lifecycle.
+  •   At least [two/three] reference implementations with contactable references.
+  •   Company registration, and any relevant regulatory certifications.
+8. Submission Requirements
+Each vendor's proposal must include:
+  4. Technical proposal
+  5. Security proposal
+  6. Project plan
+  7. Company profile and qualification evidence
+  8. Commercial proposal
+  9. Support & warranty terms, including SLA commitments for post go-live support.
+
+
+9. Pricing Structure Required in Bid
+Vendors should itemize pricing under at least the following heads, so bids are comparable:
+  •   STK Push Gateway Integration (exposing and standardizing access to Kingdom Sacco's existing, live STK Push
+      capability through the Integration Gateway — request tracking, idempotency, and asynchronous callback/status
+      handling). This is an integration-wrapping effort against an existing capability, not a new payment integration
+      build, and should be priced and itemized separately from Integration Gateway Platform development above.
+  •   Event Notification
+  •   Observability, Logging and Monitoring.
+  •   Security Enhancements
+  •   Implementation, training, and post go-live support (solution installation, production deployment, configuration,
+      user and technical training, go-live support, hypercare, and warranty/support period).
+  •   Any recurring/licensing costs (annual support, third-party licenses, cloud/hosting costs, if applicable).
+  •   Payment milestones proposed.
+
+10. Evaluation Criteria
+Proposals will be evaluated on technical merit, security posture, vendor experience, and cost. Indicative weighting:
+  •   Technical solution & architecture fit — 35%
+  •   Security & compliance — 25%
+  •   Vendor experience & references — 15%
+  •   Project plan & timeline realism — 10%
+  •   Commercial proposal (cost & value) — 15%
+
+11. Enquiries
+All clarification requests must be submitted in writing to it@kingdomsacco.com
+
+                                               — End of Terms of Reference —
+
+===== USSD_TOR.pdf =====
+                   KINGDOM SACCO SOCIETY LIMITED
+                               Empower House, Githurai 45, Thika Road. P. O. Box 8017, 00300
+                               Nairobi, Kenya. TEL: 254 (020) 5006060
+                                            EMAIL: info@kingdomsacco.com
+                                            WEBSITE: www.kingdomsacco.com
+
+
+
+          Terms of Reference: USSD IMPLEMENTATION
+
+Profile:                  Kingdom Sacco USSD Implementation
+
+Organization:             Kingdom Sacco Society Ltd
+
+Deadline:                 1st Dec 2026
+
+
+
+USSD APPLICATION DEVELOPMENT AND DEPLOYMENT (LINUX-BASED)
+
+1. Introduction / Background
+
+The organization intends to implement a robust USSD application to serve as an
+alternative and accessible channel for members who may be unable to use the mobile
+application due to device limitations, connectivity constraints, or personal preference.
+The USSD platform will operate as a standalone service that delivers seamless access to
+core functions, independent of the mobile app infrastructure.
+
+2. Purpose of the USSD Application
+
+The purpose of this project is to design, develop, deploy, and maintain a secure and
+scalable USSD solution running on a Linux-based environment. The USSD channel will
+ensure:
+
+• Continued service availability when the mobile app is inaccessible.
+
+• A universally accessible interaction option for all members.
+
+• Fast, low-latency transactions that do not depend on mobile data.
+
+• An independent architecture that does not rely on the mobile app’s backend logic, while
+integrating with the core banking system and required APIs.
+
+
+
+3. Scope of Work
+3.1 Development & Functionality
+
+• Build a fully functional USSD menu system accessible via a designated short code.
+
+• Support key member services such as:
+
+ - Balance inquiry
+
+ - Mini statements
+
+ - Loan applications & loan status
+
+ - Loan approvals
+
+ - Transfers between accounts
+
+ - Airtime purchase
+
+ - PIN management
+
+ - Additional services as required
+
+• Implement session management, menu navigation, and error handling.
+
+• Ensure the USSD service operates independently from the mobile app.
+
+3.2 System Architecture & Deployment
+
+• Deploy the entire USSD service stack on a Linux server (Ubuntu Server preferred).
+
+• Provide detailed system architecture including:
+
+ - Application layer
+
+ - API integration points
+
+ - Security architecture
+
+ - Logging and monitoring
+
+ - High availability considerations
+
+• Ensure modular, scalable, and future-proof design.
+
+3.3 Integration Requirements
+
+• Secure integration with:
+
+ - Core Banking System (CBS)
+ - Mobile Money Aggregator / USSD gateway
+
+ - SMS gateway (when applicable)
+
+ - Authentication and security systems
+
+• Integrations must remain loosely coupled to ensure the USSD remains standalone.
+
+4. Security Requirements
+
+• Implement mandatory PIN authentication for sensitive operations.
+
+• Enforce secure API communication using HTTPS/TLS.
+
+• Ensure compliance with data protection laws and regulations.
+
+• Provide complete audit logs for all USSD transactions.
+
+• Include brute-force protection and session timeouts.
+
+5. Performance & Availability
+
+• The application must support concurrent user sessions during peak periods.
+
+• Minimum uptime of 99.5%.
+
+• Response time target: under 3 seconds per menu interaction.
+
+• Include monitoring, resilience, and failover mechanisms.
+
+6. Deliverables
+
+• System design and architecture documentation.
+
+• Fully developed and functional USSD application.
+
+• Deployment on Linux server environment.
+
+• Technical documentation and API specifications.
+
+• USSD flow documentation.
+
+• Administrator and operational manuals.
+
+• Test cases, test reports, and UAT sign-off.
+
+• Training for internal IT and operations staff.
+
+• Warranty and post-deployment support plan.
+7. Acceptance Criteria
+
+• Application operates independently from the mobile app.
+
+• All integrations function securely and reliably.
+
+• All performance and SLA metrics met.
+
+• Successful completion of UAT and security testing.
+
+• All project documentation approved.
+
+8. Project Timeline
+
+The vendor shall provide a clear project plan covering:
+
+• Requirements confirmation
+
+• Development
+
+• Integration
+
+• System Integration Testing (SIT)
+
+• User Acceptance Testing (UAT)
+
+• Deployment
+
+• Go-live and stabilization
+
+9. Vendor Qualifications
+
+Vendors must demonstrate:
+
+• Experience delivering large-scale USSD applications.
+
+• Strong understanding of Linux server environments.
+
+• Proven experience integrating financial systems or mobile money platforms.
+
+• Demonstrated cybersecurity competencies.
+

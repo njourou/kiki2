@@ -1,0 +1,63 @@
+#!/bin/bash
+# Run only via: sudo -n /srv/kiki2/bin/kiki2-bwrap-helper
+# Root enters namespaces; inside the box: workspace-owner uid, no network, no caps.
+# Host secrets / other workspaces / Redis are not mounted.
+#
+# Workspace dir is mode 1777 for the session: bwrap --unshare-user remaps
+# host ownership so a 755 kiki2 dir looks unwritable inside the box.
+set -euo pipefail
+ACTIVE=/srv/kiki2/var/active_workspace
+[[ -f "$ACTIVE" ]] || { echo "no active workspace" >&2; exit 126; }
+WS=$(tr -d '\r\n' < "$ACTIVE")
+case "$WS" in
+  /srv/kiki2/workspaces/*) ;;
+  *) echo "invalid workspace" >&2; exit 126 ;;
+esac
+WS=$(readlink -f -- "$WS")
+case "$WS" in
+  /srv/kiki2/workspaces/*) ;;
+  *) echo "workspace resolved outside allowed root" >&2; exit 126 ;;
+esac
+[[ -d "$WS" ]] || { echo "workspace missing" >&2; exit 126; }
+
+DROP_UID=$(stat -c '%u' "$WS")
+DROP_GID=$(stat -c '%g' "$WS")
+if [[ "$DROP_UID" -eq 0 ]]; then
+  echo "refusing root-owned workspace" >&2
+  exit 126
+fi
+
+# Traversable parents for userns bind setup; writable workspace inside the map.
+chmod 755 /srv/kiki2 /srv/kiki2/workspaces 2>/dev/null || true
+chmod 1777 "$WS" 2>/dev/null || true
+
+exec /usr/bin/bwrap \
+  --die-with-parent \
+  --unshare-user --uid "$DROP_UID" --gid "$DROP_GID" \
+  --unshare-pid \
+  --unshare-ipc \
+  --unshare-uts \
+  --unshare-net \
+  --unshare-cgroup \
+  --cap-drop ALL \
+  --new-session \
+  --proc /proc \
+  --dev /dev \
+  --tmpfs /tmp \
+  --tmpfs /var/tmp \
+  --ro-bind /usr /usr \
+  --ro-bind /lib /lib \
+  --ro-bind-try /lib64 /lib64 \
+  --ro-bind /bin /bin \
+  --ro-bind-try /sbin /sbin \
+  --ro-bind-try /etc/resolv.conf /etc/resolv.conf \
+  --ro-bind-try /etc/ssl /etc/ssl \
+  --ro-bind-try /etc/ca-certificates /etc/ca-certificates \
+  --ro-bind-try /etc/alternatives /etc/alternatives \
+  --bind "$WS" /workspace \
+  --chdir /workspace \
+  --setenv HOME /workspace \
+  --setenv TMPDIR /tmp \
+  --setenv KIKI2_INSIDE_BWRAP 1 \
+  --setenv PATH /usr/bin:/bin \
+  -- /bin/bash "$@"

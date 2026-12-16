@@ -1,0 +1,30 @@
+[Unit]
+Description=Kiki2 WhatsApp adapter (Baileys QR link, owner-only allowlist; isolated from amani)
+After=network-online.target kiki2-gateway.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=kiki2
+Group=kiki2
+WorkingDirectory=/srv/kiki2/wa
+EnvironmentFile=-/srv/kiki2/secrets/kiki2.env
+Environment=NODE_ENV=production
+Environment=HOME=/srv/kiki2
+ExecStart=/usr/bin/node /srv/kiki2/wa/index.mjs
+Restart=on-failure
+RestartSec=5
+RestartSteps=6
+RestartMaxDelaySec=300
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+# workspaces: inbound media writes to u_<phone>/inbox or g_<slug>/inbox only (never shared across users/groups)
+ReadWritePaths=/srv/kiki2/wa-auth /srv/kiki2/var/wa /srv/kiki2/wa-qr.png /srv/kiki2/workspaces
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

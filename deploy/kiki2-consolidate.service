@@ -1,0 +1,15 @@
+[Unit]
+Description=Kiki2 nightly memory consolidation
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+User=kiki2
+Group=kiki2
+WorkingDirectory=/srv/kiki2/app
+EnvironmentFile=-/srv/kiki2/secrets/kiki2.env
+ExecStart=/srv/kiki2/app/bin/kiki2-consolidate
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

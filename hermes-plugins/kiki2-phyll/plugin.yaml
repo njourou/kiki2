@@ -1,0 +1,12 @@
+name: kiki2-phyll
+version: 0.1.0
+description: >-
+  Phyll Collections IG/FB + shop tools for kiki2 WhatsApp session
+  kiki2-u_254725548525 only. Composio-backed; write actions need confirm=true.
+author: kiki2
+provides_tools:
+  - phyll_connection_status
+  - phyll_run_action
+  - phyll_products
+  - phyll_product_add
+  - phyll_product_update

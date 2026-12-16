@@ -1,0 +1,27 @@
+[Unit]
+Description=Kiki2 Worker (Hermes + sandboxed workspaces)
+After=network.target postgresql.service redis-server.service redis.service kiki2-hermes.service kiki2-gateway.service
+Wants=postgresql.service kiki2-hermes.service
+
+[Service]
+Type=simple
+User=kiki2
+Group=kiki2
+WorkingDirectory=/srv/kiki2/app
+EnvironmentFile=-/srv/kiki2/secrets/kiki2.env
+Environment=KIKI2_WORKSPACES_ROOT=/srv/kiki2/workspaces
+Environment=KIKI2_MIGRATIONS_DIR=/srv/kiki2/app/migrations
+Environment=KIKI2_HERMES_URL=http://127.0.0.1:19642
+Environment=KIKI2_HERMES_MODEL=deepseek-flash
+Environment=KIKI2_DEBOUNCE=2s
+ExecStart=/srv/kiki2/app/bin/kiki2-worker
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/kiki2/workspaces /srv/kiki2/var /srv/kiki2/app
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

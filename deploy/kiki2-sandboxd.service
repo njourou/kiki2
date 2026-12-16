@@ -1,0 +1,25 @@
+[Unit]
+Description=Kiki2 sandbox daemon (isolated workspace exec)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/srv/kiki2/bin/kiki2-sandboxd
+Restart=always
+RestartSec=2
+# Must NOT use ProtectSystem/PrivateTmp: those mark /usr noexec in the
+# daemon mount ns, and child bind-mounts inherit it (bash cannot load .so).
+NoNewPrivileges=no
+# UMask must allow 0755 mount-point dirs (see setupRoot); isolation is chroot+setpriv.
+UMask=0022
+ProtectHome=read-only
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+# Avoid AppArmor "disconnected path" denials after chroot (breaks dynamic libs).
+AppArmorProfile=unconfined
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run kiki2 memory consolidation at 03:00 Africa/Nairobi
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Africa/Nairobi
+Persistent=true
+Unit=kiki2-consolidate.service
+
+[Install]
+WantedBy=timers.target

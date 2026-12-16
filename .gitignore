@@ -1,0 +1,58 @@
+# binaries / build
+bin/
+var/
+.gotmp/
+*.exe
+*.test
+*.out
+
+# secrets & local env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+**/composio_user_data.json
+wacloud.env
+kiki2.env
+
+# deps / caches
+node_modules/
+web/**/node_modules/
+web/**/.next/
+web/**/dist/
+__pycache__/
+*.pyc
+.pnpm-store/
+
+# local DB / runtime
+*.db
+*.sqlite
+wa-qr.png
+wa-auth*/
+*.session
+
+# large / scratch media (keep skills assets under skills/)
+*.mp4
+/grinder_poster.jpg
+/fluffy_*.jpg
+/egg_storage_*.jpg
+/glucose_kit_poster_IG.jpg
+/tmp-phyll-*.jpg
+/tmp-phyll-*.png
+/tmp-phyll-*.html
+/tmp-phyll-*.json
+/tmp-KingdomSacco.docx
+/tmp-kingdom-tor/
+/tmp-bnbr-tor/
+/tmp-fonts/
+/tmp-wa-vid-frames/
+/tmp/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

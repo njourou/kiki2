@@ -1,0 +1,27 @@
+[Unit]
+Description=Kiki2 Gateway (WhatsApp ingress — isolated from amani)
+After=network.target postgresql.service redis-server.service redis.service kiki2-hermes.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=kiki2
+Group=kiki2
+WorkingDirectory=/srv/kiki2/app
+EnvironmentFile=-/srv/kiki2/secrets/kiki2.env
+Environment=KIKI2_WORKSPACES_ROOT=/srv/kiki2/workspaces
+Environment=KIKI2_MIGRATIONS_DIR=/srv/kiki2/app/migrations
+Environment=KIKI2_GATEWAY_ADDR=127.0.0.1:8090
+Environment=KIKI2_HERMES_URL=http://127.0.0.1:19642
+Environment=KIKI2_DEBOUNCE=2s
+ExecStart=/srv/kiki2/app/bin/kiki2-gateway
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/kiki2/workspaces /srv/kiki2/var /srv/kiki2/app
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

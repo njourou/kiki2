@@ -1,0 +1,44 @@
+#!/bin/bash
+# Hermes terminal entrypoint → sandboxd over unix socket (no sudo).
+# Workspace is resolved per Hermes session (parallel-safe).
+if [[ -n "${KIKI2_INSIDE_BWRAP:-}" ]]; then
+  exec /bin/bash "$@"
+fi
+
+WS="${KIKI2_WORKSPACE:-}"
+SID="${HERMES_SESSION_ID:-}"
+
+# 1) Explicit per-session pointer written by the worker (optional reinforcement).
+if [[ -z "$WS" && -n "$SID" ]]; then
+  SAFE=$(printf '%s' "$SID" | tr -c 'A-Za-z0-9_-' '_')
+  SF="/srv/kiki2/var/session-ws/${SAFE}"
+  if [[ -r "$SF" ]]; then
+    WS=$(tr -d '\r\n' < "$SF")
+  fi
+fi
+
+# 2) Derive from our stable session id: kiki2-<workspaceID>
+#    Parallel-safe — no shared file required.
+if [[ -z "$WS" && "$SID" == kiki2-* ]]; then
+  WID="${SID#kiki2-}"
+  CAND="/srv/kiki2/workspaces/${WID}"
+  if [[ -d "$CAND" && ! -L "$CAND" ]]; then
+    WS="$CAND"
+  fi
+fi
+
+# 3) Hermes often uses an internal short session hash for terminal env, not the
+#    X-Hermes-Session-Id we set. Fall back to the worker's current pointer
+#    (single-worker safe; overwritten each turn).
+if [[ -z "$WS" ]]; then
+  AF="${KIKI2_ACTIVE_WORKSPACE_FILE:-/srv/kiki2/var/active_workspace}"
+  if [[ -r "$AF" ]]; then
+    WS=$(tr -d '\r\n' < "$AF")
+  fi
+fi
+
+if [[ -z "$WS" || ! -d "$WS" ]]; then
+  echo "kiki2-sandbox: no workspace for session ${SID:-unknown}" >&2
+  exit 126
+fi
+exec /srv/kiki2/bin/kiki2-sandboxd --client --workspace "$WS" "$@"
